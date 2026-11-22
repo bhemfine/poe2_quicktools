@@ -117,6 +117,13 @@ export class PriceIndex {
     return { ...pick, name }
   }
 
+  /** Every priced item of one poe.ninja exchange group ("Verisium", "Expedition"…), dearest first. */
+  ofType(type: string): PricePoint[] {
+    return [...this.byName.values()]
+      .filter((p) => p.type === type)
+      .sort((a, b) => b.divine - a.divine)
+  }
+
   /** Divine value of one unit of a trade/ninja currency id ("exalted", "alch"…). */
   divineValueOf(currencyId: string): number | undefined {
     return this.byId.get(currencyId)

@@ -108,6 +108,7 @@ With Developer tools on, hover each item from 0.5 and press **Price check** then
 | 4.11 | Listings. | Header says "N Instant Buyout". Up to 10 rows: price, compare value, seller. No Whisper button; only Instant Buyout listings appear. | |
 | 4.12 | "Buy on trade site" link. | Opens the same search (Instant Buyout filter set) on pathofexile.com/trade2. | |
 | 4.13 | **Ctrl + Alt + D** on a currency/unique card. | Opens that item on poe.ninja. | |
+| 4.15 | **F5** reward prices (Verisium runeshape, Ritual or Expedition). | Rewards fill in one by one ("Checking trade prices n/14"), each at its cheapest Instant Buyout price in the seller's currency (≈ converted value beside it), most valuable first with ★ Best; "trade" opens the Instant Buyout search; Verisium, Ritual omen and Expedition lists from poe.ninja below; typing in Find shows every match. Close and reopen within 30 min → no new searches. A price check (Ctrl + D) closes it. | |
 | 4.14 | **F4** converter. | Converts between any two currencies; ⇄ swaps; "+ Add this pair" adds a favourite; drag to reorder; ✕ removes; persists after restart; label "poe.ninja average, updated HH:MM". | |
 | 4.15 | Gem or quest item. | Fallback card "This item type is not priced in v1" with raw text and "Copy item text for a bug report". | |
 | 4.16 | Compare 5 item prices with the trade site / poe.ninja by eye. (M4 DoD) | Roughly consistent; 0 × 429 in the log. | |

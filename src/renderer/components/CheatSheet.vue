@@ -8,18 +8,20 @@ import { useSettingsStore } from '../stores/settings'
 /** In-game reminder of the current hotkeys. Click-through, except while being dragged in mouse mode. */
 const settingsStore = useSettingsStore()
 
+// Short labels keep the list small in game; the hints show only in mouse mode.
 // Plain words for players: "price window" is the popup that F2/Ctrl+D opens.
 const ROWS: Array<[HotkeyAction, string, string]> = [
   ['price-check', 'Price check', 'Hover an item, then press'],
-  ['converter-hud', 'Currency converter', 'Opens or closes it'],
-  ['dismiss', 'Close', 'Closes the price window or converter'],
+  ['converter-hud', 'Converter', 'Currency converter: opens or closes it'],
+  ['rewards-hud', 'Rewards', 'Verisium, Ritual & Expedition: which reward is worth most'],
+  ['dismiss', 'Close', 'Closes the price window, converter or reward prices'],
   [
     'toggle-interactive',
     'Mouse mode',
     'Use its filters and buttons, or drag this list. Again = back to game',
   ],
-  ['open-ninja', 'Open on poe.ninja', 'The item in the open price window'],
-  ['toggle-cheatsheet', 'Hide this list', ''],
+  ['open-ninja', 'poe.ninja', 'Opens the item in the price window on poe.ninja'],
+  ['toggle-cheatsheet', 'Hide list', ''],
 ]
 
 const rows = computed(() =>
@@ -104,7 +106,7 @@ function onPointerUp(): void {
 <template>
   <aside
     ref="el"
-    class="fixed rounded-lg border bg-neutral-950/80 px-2.5 py-2 text-xs text-neutral-200 shadow-lg"
+    class="fixed rounded-md border bg-neutral-950/75 px-1.5 py-1 text-[11px] text-neutral-200 shadow"
     :class="[
       place,
       draggable
@@ -119,26 +121,34 @@ function onPointerUp(): void {
     @pointercancel="onPointerUp"
   >
     <div :style="{ zoom: scale / 100 }">
-      <div class="mb-1 flex items-center gap-2 text-[10px] font-bold tracking-widest uppercase">
+      <div
+        v-if="draggable"
+        class="mb-0.5 flex items-center gap-2 text-[9px] font-bold tracking-wider uppercase"
+      >
         <span class="text-amber-300/80">QuickTools keys</span>
-        <span v-if="draggable" class="tracking-normal text-sky-300 normal-case"
-          >✥ Drag to move</span
-        >
+        <span class="tracking-normal text-sky-300 normal-case">✥ Drag to move</span>
       </div>
-      <ul class="grid max-w-[19rem] grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1.5">
+      <ul
+        class="grid grid-cols-[auto_auto] items-center gap-x-1.5 gap-y-0.5"
+        :class="draggable ? 'max-w-[17rem]' : ''"
+      >
         <template v-for="r in rows" :key="r.action">
-          <li class="flex items-center gap-0.5 self-start whitespace-nowrap">
+          <li class="flex items-center justify-end gap-0.5 self-start whitespace-nowrap">
             <template v-for="(k, i) in r.keys" :key="k">
-              <span v-if="i" class="text-neutral-500">+</span>
+              <span v-if="i" class="text-[9px] text-neutral-500">+</span>
               <kbd
-                class="rounded border border-b-2 border-neutral-600 bg-neutral-800 px-1 py-px font-mono text-[11px] font-bold text-white"
+                class="rounded-sm border border-b-2 border-neutral-600 bg-neutral-800 px-0.5 font-mono text-[10px] leading-tight font-bold text-white"
                 >{{ k }}</kbd
               >
             </template>
           </li>
-          <li class="leading-tight">
-            <span class="font-semibold text-neutral-100">{{ r.label }}</span>
-            <span v-if="r.hint" class="block text-[10px] text-neutral-400">{{ r.hint }}</span>
+          <li class="leading-tight whitespace-nowrap">
+            <span class="text-neutral-100">{{ r.label }}</span>
+            <span
+              v-if="draggable && r.hint"
+              class="block text-[9px] whitespace-normal text-neutral-400"
+              >{{ r.hint }}</span
+            >
           </li>
         </template>
       </ul>
