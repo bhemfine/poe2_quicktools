@@ -17,6 +17,8 @@ let nextId = 1
 export const useOverlayStore = defineStore('overlay', () => {
   const card = ref<CardState | null>(null)
   const converterOpen = ref(false)
+  /** Verisium / Expedition reward prices (shares the converter's spot, so only one is open). */
+  const rewardsOpen = ref(false)
   /** poe.ninja page of the item on the open card, for the "Open on poe.ninja" hotkey. */
   const ninjaUrl = ref<string | null>(null)
   const notice = ref<NoticeEvent | null>(null)
@@ -28,6 +30,8 @@ export const useOverlayStore = defineStore('overlay', () => {
   })
 
   function showItem(e: ItemTextEvent): void {
+    // A price check needs the trade search to itself; the reward list stops its searches on close.
+    rewardsOpen.value = false
     card.value = {
       id: nextId++,
       text: e.text,
@@ -40,7 +44,18 @@ export const useOverlayStore = defineStore('overlay', () => {
   function dismiss(): void {
     card.value = null
     converterOpen.value = false
+    rewardsOpen.value = false
     ninjaUrl.value = null
+  }
+
+  function toggleConverter(): void {
+    converterOpen.value = !converterOpen.value
+    if (converterOpen.value) rewardsOpen.value = false
+  }
+
+  function toggleRewards(): void {
+    rewardsOpen.value = !rewardsOpen.value
+    if (rewardsOpen.value) converterOpen.value = false
   }
 
   function showNotice(n: NoticeEvent, ms = 4000): void {
@@ -51,9 +66,21 @@ export const useOverlayStore = defineStore('overlay', () => {
   }
 
   watch(
-    () => card.value !== null || converterOpen.value,
+    () => card.value !== null || converterOpen.value || rewardsOpen.value,
     (open) => void api.invoke('overlay:set-card-open', open),
   )
 
-  return { card, converterOpen, ninjaUrl, notice, state, showItem, dismiss, showNotice }
+  return {
+    card,
+    converterOpen,
+    rewardsOpen,
+    ninjaUrl,
+    notice,
+    state,
+    showItem,
+    dismiss,
+    showNotice,
+    toggleConverter,
+    toggleRewards,
+  }
 })

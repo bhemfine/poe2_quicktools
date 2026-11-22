@@ -23,7 +23,11 @@ describe('hotkey cheat sheet', () => {
     const w = mount(CheatSheet)
     const text = w.text()
     expect(text).toContain('Price check')
-    expect(text).toContain('Hide this list')
+    expect(text).toContain('Hide list')
+    expect(text).toContain('Rewards')
+    // Compact in game: the explanations appear only in mouse mode.
+    expect(text).not.toContain('Hover an item')
+    expect(text).not.toContain('QuickTools keys')
     expect(w.findAll('kbd').map((k) => k.text())).toEqual(
       expect.arrayContaining(['Ctrl', 'D', 'F4', 'Esc', 'H']),
     )
@@ -54,6 +58,7 @@ describe('hotkey cheat sheet', () => {
     const aside = w.find('aside')
     expect(aside.classes()).toContain('pointer-events-auto')
     expect(w.text()).toContain('Drag to move')
+    expect(w.text()).toContain('Hover an item, then press')
     await aside.trigger('pointerdown', { clientX: 20, clientY: 300, pointerId: 1 })
     await aside.trigger('pointermove', { clientX: 520, clientY: 400, pointerId: 1 })
     await aside.trigger('pointerup', { pointerId: 1 })

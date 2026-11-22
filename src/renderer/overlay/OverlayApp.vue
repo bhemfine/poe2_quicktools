@@ -7,6 +7,7 @@ import ConverterHud from '../components/ConverterHud.vue'
 import FloatingCard from '../components/FloatingCard.vue'
 import LeaguePicker from '../components/LeaguePicker.vue'
 import PriceCheckCard from '../components/cards/PriceCheckCard.vue'
+import RewardsHud from '../components/RewardsHud.vue'
 import { useMouseCapture } from '../composables/useMouseCapture'
 import { useEconomyStore } from '../stores/economy'
 import { useOverlayStore } from '../stores/overlay'
@@ -70,7 +71,8 @@ onMounted(async () => {
     api.on('notice', (n) => store.showNotice(n)),
     api.on('hotkey', ({ action }) => {
       if (action === 'dismiss') store.dismiss()
-      else if (action === 'converter-hud') store.converterOpen = !store.converterOpen
+      else if (action === 'converter-hud') store.toggleConverter()
+      else if (action === 'rewards-hud') store.toggleRewards()
       else if (action === 'open-ninja') openNinja()
     }),
   )
@@ -91,7 +93,8 @@ onBeforeUnmount(() => {
         settingsStore.settings.cheatSheet &&
         store.state.attached &&
         !store.card &&
-        !store.converterOpen
+        !store.converterOpen &&
+        !store.rewardsOpen
       "
       :draggable="store.state.interactive"
       :scale="scale"
@@ -120,8 +123,14 @@ onBeforeUnmount(() => {
       @close="store.converterOpen = false"
     />
 
+    <RewardsHud
+      v-if="store.rewardsOpen"
+      :style="{ zoom: scale / 100 }"
+      @close="store.rewardsOpen = false"
+    />
+
     <div
-      v-if="economy.league?.needsPick && (store.card || store.converterOpen)"
+      v-if="economy.league?.needsPick && (store.card || store.converterOpen || store.rewardsOpen)"
       data-capture
       class="qt-card fixed top-4 left-4 p-3"
     >
