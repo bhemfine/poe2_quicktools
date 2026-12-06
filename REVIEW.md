@@ -159,7 +159,7 @@ No Cloudflare challenge appeared on any call, with a custom UA and no cookies. F
   - Use UA `PoE2QuickTools/<ver> (contact: <real email>)` (no `OAuth` prefix since there's no client id) via the main-process `net` module with a persistent session (CF cookies).
   - Keep request volume low; add the GGG notice to the About and Settings pages.
   - Accept and document the residual trade2 risk.
-- ✅ **Resolved by PLAN v2:** §1.4 adds hard constraints, the trade2 risk note, the UA `PoE2QuickTools/<version> (contact: Bhemfinechua@gmail.com)`, and the GGG notice.
+- ✅ **Resolved by PLAN v2:** §1.4 adds hard constraints, the trade2 risk note, the UA `PoE2QuickTools/<version> (contact: 232988913+bhemfine@users.noreply.github.com)`, and the GGG notice.
 
 ### S7. League detection logic is under-specified (two challenge leagues are live right now)
 - **Evidence:** Both sources currently return **two** non-Standard softcore leagues: `Forbidden Rites` (0.5.5 event, launched 4 Sep 2026) and `Runes of Aldur` (0.5 league), plus HC variants. The GGG FAQ (forum thread 4000430) says Forbidden Rites runs until **PoE 2 1.0 on 11 Dec 2026** and ends alongside Runes of Aldur. "Filter out Standard" leaves 4 candidates; list order is not a contract.
@@ -219,9 +219,9 @@ No Cloudflare challenge appeared on any call, with a custom UA and no cookies. F
 ---
 
 ## What I could not verify
-- Real in-game clipboard text for the current patch (I relied on EE2 fixtures, RePoE, and trade JSON instead). Need a few real Ctrl+Alt+C copies from Boon Eng's client.
+- Real in-game clipboard text for the current patch (I relied on EE2 fixtures, RePoE, and trade JSON instead). Need a few real Ctrl+Alt+C copies from the owner's client.
 - Behaviour from a Singapore residential IP (Cloudflare challenges, latency).
 - Account-rule numbers when logged in with POESESSID (deliberately not tested).
 - Windows 11 + Electron 45 + EOW 4.1 together (EE2 proves Win11 + Electron 40 + EOW 4.0.2).
 - Tablet slot thresholds, the "locks map" claim, and effectiveness stacking.
-- Whether F4 / Ctrl+D are free in Boon Eng's own keybinds.
+- Whether F4 / Ctrl+D are free in the owner's own keybinds.

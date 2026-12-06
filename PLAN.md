@@ -50,7 +50,7 @@ Based on `REVIEW.md` (live checks on 9 Nov 2026) and the owner's answers.
 Source: pathofexile.com/developer/docs (Third-Party Policy, Developer Guidelines, Rate Limits).
 1. **No game memory reading, injection, or game-file modification.** No actions triggered by timers, file changes, or screen reading.
 2. **One manual hotkey press → at most one synthetic action into the game** (the Ctrl+Alt+C copy). Never auto-send chat or whispers; trade whispers are copied to the clipboard only.
-3. All web requests come from the main process with UA **`PoE2QuickTools/<version> (contact: Bhemfinechua@gmail.com)`**.
+3. All web requests come from the main process with UA **`PoE2QuickTools/<version> (contact: 232988913+bhemfine@users.noreply.github.com)`**.
 4. Obey `X-Rate-Limit-*` per policy and design for **zero 429s** (GGG counts 4xx/429 toward an "invalid requests threshold" that can restrict access). Honour `Retry-After`.
 5. Show the GGG non-affiliation notice in About and Settings.
 6. **Known risk:** `/api/trade2/*` is the trade website's undocumented API. GGG's docs say using endpoints outside the documented API is against ToU 7i, but Exiled Exchange 2, Sidekick, and Awakened PoE Trade have used it for years. We minimise volume and stay identifiable. The official Currency Exchange API needs an OAuth client, and GGG currently isn't accepting new applications.
@@ -153,7 +153,7 @@ All responses are validated with zod. Schema drift is logged and the UI fails so
 - `GET /api/trade2/data/leagues | stats | items | filters | static` at startup; cached 24 h on disk plus refetch when the game patch or version changes (ETag/hash compare).
 - `POST /api/trade2/search/poe2/{league}` → `{ id, result:[ids], total, complexity }`.
 - `GET /api/trade2/fetch/{≤10 ids}?query={id}` → listings (`listing.price{amount,currency}`, `listing.account.online`, `listing.whisper`, `item.properties`, `item.explicitMods[{description, hash, mods[{name,tier,magnitudes}]}]`).
-- Headers: `User-Agent: PoE2QuickTools/<version> (contact: Bhemfinechua@gmail.com)`, `Content-Type: application/json`. Uses Electron `net` with a persistent session (Cloudflare cookies). **No POESESSID in v1.**
+- Headers: `User-Agent: PoE2QuickTools/<version> (contact: 232988913+bhemfine@users.noreply.github.com)`, `Content-Type: application/json`. Uses Electron `net` with a persistent session (Cloudflare cookies). **No POESESSID in v1.**
 
 ### 3.3 Rate limiting (proactive, zero-429)
 Live headers (9 Nov 2026, unauthenticated):

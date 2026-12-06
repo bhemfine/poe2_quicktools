@@ -4,4 +4,4 @@ export const GGG_NOTICE =
 
 export const APP_NAME = 'PoE2QuickTools'
 
-export const CONTACT_EMAIL = 'Bhemfinechua@gmail.com'
+export const CONTACT_EMAIL = '232988913+bhemfine@users.noreply.github.com'

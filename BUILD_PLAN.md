@@ -3,7 +3,7 @@
 Matches **PLAN.md v2**. PLAN.md is the spec; this file is the milestone order and acceptance criteria for the coding agent. Read `PLAN.md §1.4 Hard constraints` first.
 
 ## Decisions (from the owner, 9 Nov 2026)
-- **User-Agent:** `PoE2QuickTools/<version> (contact: Bhemfinechua@gmail.com)`. The version comes from `package.json`. Set in one place (`src/main/net/http.ts`).
+- **User-Agent:** `PoE2QuickTools/<version> (contact: 232988913+bhemfine@users.noreply.github.com)`. The version comes from `package.json`. Set in one place (`src/main/net/http.ts`).
 - **Target platforms:** Windows 10 and 11, any scaling 100–200%+, mixed-DPI multi-monitor, any monitor arrangement including negative coordinates, PoE 2 Windowed or Windowed Fullscreen. The owner's machine (Win 11, 150%) is **one** test case, not the spec.
 - **Hotkeys:** every action is user-customizable (capture UI, conflict detection, PoE 2 default-bind warnings, reset, persisted). Shipped combos are defaults only.
 - **Exiled Exchange 2 reuse:** approved (MIT). Keep the license text and attribution (see "EE2 reuse rules").

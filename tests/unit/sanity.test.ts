@@ -5,7 +5,7 @@ import { INVOKE_CHANNELS, isAllowedExternalUrl, isInvokeChannel } from '../../sr
 
 describe('User-Agent', () => {
   it('matches the format agreed in BUILD_PLAN', () => {
-    expect(buildUserAgent('1.2.3')).toBe('PoE2QuickTools/1.2.3 (contact: Bhemfinechua@gmail.com)')
+    expect(buildUserAgent('1.2.3')).toBe('PoE2QuickTools/1.2.3 (contact: 232988913+bhemfine@users.noreply.github.com)')
   })
 
   it('uses the version from package.json', () => {

@@ -127,7 +127,7 @@ With Developer tools on, hover each item from 0.5 and press **Price check** then
 | 5.8 | Reset one row; Reset all. (M5 #6) | Defaults restored. | |
 | 5.9 | Change a hotkey, switch to the game, use it; restart; use it again. (M5 #7) | Works immediately without restart, and after restart. | |
 | 5.10 | Other settings: advanced-descriptions key, UI scale 75/100/150%, currency order, min-roll %. | Each takes effect on the next card; all persist across restarts. | |
-| 5.11 | About section in Settings. | Version, User-Agent `PoE2QuickTools/0.1.0 (contact: Bhemfinechua@gmail.com)`, GGG notice, third-party notices (EE2 MIT text + file table). GGG notice also at the top of Settings. | |
+| 5.11 | About section in Settings. | Version, User-Agent `PoE2QuickTools/0.1.0 (contact: 232988913+bhemfine@users.noreply.github.com)`, GGG notice, third-party notices (EE2 MIT text + file table). GGG notice also at the top of Settings. | |
 | 5.12 | Tray → Copy diagnostics, paste somewhere. | Version, overlay state, hotkey status, settings, recent log. | |
 
 ## 6. Hard constraints (PLAN §1.4) — must all pass
@@ -136,7 +136,7 @@ With Developer tools on, hover each item from 0.5 and press **Price check** then
 |---|---|---|---|
 | 6.1 | One hotkey press → at most one synthetic action. | Only the Ctrl+Alt+C copy; nothing typed into chat, no clicks. | |
 | 6.2 | Whispers. | QuickTools offers no whispers at all (Instant Buyout listings only). | |
-| 6.3 | User-Agent. | In a proxy (e.g. Fiddler) or from the log/diagnostics: every request to pathofexile.com and poe.ninja carries `PoE2QuickTools/<version> (contact: Bhemfinechua@gmail.com)`. | |
+| 6.3 | User-Agent. | In a proxy (e.g. Fiddler) or from the log/diagnostics: every request to pathofexile.com and poe.ninja carries `PoE2QuickTools/<version> (contact: 232988913+bhemfine@users.noreply.github.com)`. | |
 | 6.4 | No 429 in any log after sections 3–4. | `findstr 429 %APPDATA%\PoE2QuickTools\logs\*.log` finds nothing. | |
 | 6.5 | No timers/screen triggers. | Nothing happens in game unless you press a hotkey (background refreshes — poe.ninja, trade data re-check, game lists, update check — are network only). | |
 
