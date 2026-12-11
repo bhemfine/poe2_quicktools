@@ -36,7 +36,7 @@ function openNinja(): void {
     : !economy.prices
       ? (economy.ninjaProblem ?? 'poe.ninja prices are still loading.')
       : 'poe.ninja only lists currency and uniques, so this item has no page there.'
-  store.showNotice({ level: 'info', message }, 6000)
+  store.showNotice({ level: 'info', message }, 4000)
 }
 
 /** Focusing a text input gives the overlay real keyboard focus; Esc or clicking the game hands it back. */

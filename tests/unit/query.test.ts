@@ -49,6 +49,9 @@ describe('helpers', () => {
     expect(categoryFor('Rings', filters)).toBe('accessory.ring')
     expect(categoryFor('Wands', filters)).toBe('weapon.wand')
     expect(categoryFor('Belts', filters)).toBe('accessory.belt')
+    expect(categoryFor('One Hand Swords', filters)).toBe('weapon.onesword')
+    expect(categoryFor('Two Hand Maces', filters)).toBe('weapon.twomace')
+    expect(categoryFor('One Hand Axes', filters)).toBe('weapon.oneaxe')
   })
 
   it('finds tablet bases, including magic names and legacy Precursor names', () => {

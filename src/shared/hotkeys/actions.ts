@@ -18,7 +18,7 @@ export type HotkeyBindings = Record<HotkeyAction, string>
 export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
   'price-check': 'Price check (hover an item, then press)',
   'converter-hud': 'Open / close the currency converter',
-  'rewards-hud': 'Open / close Verisium, Ritual & Expedition reward prices',
+  'rewards-hud': 'Open / close poe.ninja price search (any item, e.g. omens, Expedition)',
   'toggle-interactive': 'Click the price window (press again to go back to the game)',
   'open-ninja': 'Open the priced item on poe.ninja',
   'toggle-cheatsheet': 'Show / hide the on-screen key list',

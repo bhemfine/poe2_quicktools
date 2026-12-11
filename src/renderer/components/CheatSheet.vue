@@ -13,7 +13,7 @@ const settingsStore = useSettingsStore()
 const ROWS: Array<[HotkeyAction, string, string]> = [
   ['price-check', 'Price check', 'Hover an item, then press'],
   ['converter-hud', 'Converter', 'Currency converter: opens or closes it'],
-  ['rewards-hud', 'Rewards', 'Verisium, Ritual & Expedition: which reward is worth most'],
+  ['rewards-hud', 'Price search', 'Search any item on poe.ninja (omens, Expedition, currency…)'],
   ['dismiss', 'Close', 'Closes the price window, converter or reward prices'],
   [
     'toggle-interactive',

@@ -14,6 +14,7 @@ import {
   type PolicySnapshot,
 } from '../../shared/ratelimit/limiter'
 import { SchemaError, type TradeFetchResult, type TradeSearchResult } from '../../shared/schemas'
+import { BACKGROUND_GROUP_PREFIX } from '../../shared/ratelimit/groups'
 import type { TradeData } from '../../shared/trade-data'
 import type { Logger } from '../logging/logger'
 import { DiskCache } from './disk-cache'
@@ -26,6 +27,8 @@ const TRADE_RETRY_MS = 2 * 60 * 1000
 // Patch detection: GGG's trade data is re-checked in the background so new or reworded mods are
 // picked up within minutes of a patch instead of after the 24 h cache expires.
 const TRADE_RECHECK_MS = 3 * 60 * 60 * 1000
+/** Between leagues (only Standard/Hardcore listed) the league list is checked this often. */
+export const LEAGUE_WAIT_RECHECK_MS = 15 * 60 * 1000
 const TRADE_STARTUP_RECHECK_AGE = 60 * 60 * 1000
 const TRADE_STARTUP_RECHECK_DELAY_MS = 10_000
 /** Unrecognised mods trigger a re-check, but not when the data is newer than this. */
@@ -52,6 +55,7 @@ export class DataService extends EventEmitter<DataEvents> {
   private ninjaTimer?: NodeJS.Timeout
   private tradeTimer?: NodeJS.Timeout
   private startupRecheck?: NodeJS.Timeout
+  private leagueWaitTimer?: NodeJS.Timeout
   private ninjaLoading?: Promise<void>
   private tradeLoading?: Promise<void>
   private health = new PatchHealth()
@@ -92,6 +96,8 @@ export class DataService extends EventEmitter<DataEvents> {
     clearInterval(this.ninjaTimer)
     clearInterval(this.tradeTimer)
     clearTimeout(this.startupRecheck)
+    clearInterval(this.leagueWaitTimer)
+    this.leagueWaitTimer = undefined
   }
 
   getTrade(): TradeData | null {
@@ -141,7 +147,9 @@ export class DataService extends EventEmitter<DataEvents> {
   async search(query: unknown, group: string): Promise<ApiResult<TradeSearchResult>> {
     const league = this.leagueInfo?.league
     if (!league) return { ok: false, error: { kind: 'no-league', message: 'Pick a league first.' } }
-    this.tradeApi.limiter.cancelGroup(group)
+    // A new price check drops queued requests of older ones (and of background work, which
+    // retries later). Background searches ("bg:…") never cancel anything themselves.
+    if (!group.startsWith(BACKGROUND_GROUP_PREFIX)) this.tradeApi.limiter.cancelGroup(group)
     try {
       return { ok: true, data: await this.tradeApi.search(league, query, group) }
     } catch (e) {
@@ -205,6 +213,36 @@ export class DataService extends EventEmitter<DataEvents> {
     }
   }
 
+  /**
+   * Between leagues only Standard/Hardcore are listed and Standard is used meanwhile. Check the
+   * (small) league list often so a new league is picked up soon after it opens.
+   */
+  private watchForNewLeague(waiting: boolean): void {
+    if (!waiting) {
+      clearInterval(this.leagueWaitTimer)
+      this.leagueWaitTimer = undefined
+      return
+    }
+    if (this.leagueWaitTimer) return
+    this.leagueWaitTimer = setInterval(() => void this.checkLeagues(), LEAGUE_WAIT_RECHECK_MS)
+  }
+
+  private async checkLeagues(): Promise<void> {
+    if (!this.trade) return
+    try {
+      const leagues = await this.tradeApi.loadLeagues()
+      this.trade = { ...this.trade, leagues }
+      const info = resolveLeague(leagues, this.getSavedLeague())
+      if (info.candidates.length > 0) {
+        this.logger.info('data', `new league listed: ${info.candidates.join(', ')}`)
+        // A new league usually comes with a patch: reload all trade data with it.
+        await this.loadTrade(true, 'new league')
+      }
+    } catch (e) {
+      this.logger.warn('data', `league check failed: ${errorMessage(e)}`)
+    }
+  }
+
   private updateHealth(): void {
     const warning = this.health.warning() ?? undefined
     if (warning === this.status.health) return
@@ -220,8 +258,10 @@ export class DataService extends EventEmitter<DataEvents> {
     const prev = this.leagueInfo?.league
     this.leagueInfo = info
     this.emit('league', info)
+    this.watchForNewLeague(info.candidates.length === 0)
     if (info.league && info.league !== prev) {
       this.logger.info('data', `league: ${info.league}`)
+      if (prev) this.emit('updated', `League changed: prices are now for ${info.league}.`)
       void this.loadNinja()
       clearInterval(this.ninjaTimer)
       this.ninjaTimer = setInterval(() => void this.loadNinja(), NINJA_REFRESH_MS)

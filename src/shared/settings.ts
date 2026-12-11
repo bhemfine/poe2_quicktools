@@ -66,8 +66,14 @@ export const settingsSchema = z.object({
     .object({
       /** Default min for a numeric filter = value minus this percent of the value. */
       minRollPercent: z.number().min(0).max(100).catch(10),
+      /**
+       * Search the trade site as soon as gear, a waystone or a tablet is price-checked. Off by
+       * default: the game has its own item price check in town, so QuickTools rates the mods and
+       * searches only on "Search trade".
+       */
+      autoSearch: z.boolean().catch(false),
     })
-    .catch({ minRollPercent: 10 }),
+    .catch({ minRollPercent: 10, autoSearch: false }),
   favouritePairs: z.array(pairSchema).catch([
     { from: 'divine', to: 'exalted' },
     { from: 'exalted', to: 'chaos' },

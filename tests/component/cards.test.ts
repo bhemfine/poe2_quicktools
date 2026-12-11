@@ -97,6 +97,17 @@ function setup(): void {
   useSettingsStore().settings = defaultSettings()
 }
 
+/** Waystones and tablets search only on "Search trade" (Settings default). */
+async function searchTrade(w: ReturnType<typeof mount>): Promise<void> {
+  await flushPromises()
+  expect(invoke).not.toHaveBeenCalledWith('trade:search', expect.anything(), expect.anything())
+  await w
+    .findAll('button')
+    .find((b) => b.text() === 'Search trade')!
+    .trigger('click')
+  await flushPromises()
+}
+
 describe('price check cards render from fixtures', () => {
   beforeEach(() => {
     invoke.mockClear()
@@ -120,7 +131,7 @@ describe('price check cards render from fixtures', () => {
 
   it('waystone: map filters, effectiveness-free header, live listings normalized to Div', async () => {
     const w = mount(PriceCheckCard, { props: { id: 2, text: waystone } })
-    await flushPromises()
+    await searchTrade(w)
     const text = w.text()
     expect(text).toContain('Waystone Tier')
     expect(text).toContain('Pack Size')
@@ -130,31 +141,63 @@ describe('price check cards render from fixtures', () => {
     expect(w.find('tbody img[alt="Ex"]').attributes('src')).toMatch(/^https:\/\/web\.poecdn\.com\//)
     expect(w.find('thead img').exists()).toBe(true)
     expect(text).toContain('Searches: 1/5 per 10 s')
+    expect(w.findAll('button').some((b) => b.text() === 'Whisper')).toBe(false)
     const [, query] = invoke.mock.calls.find((c) => c[0] === 'trade:search')!
-    expect((query as { query: { type: string } }).query.type).toBe('Waystone (Tier 14)')
+    const q = query as { query: { type: string; status: { option: string } } }
+    expect(q.query.type).toBe('Waystone (Tier 14)')
+    expect(q.query.status.option).toBe('securable')
+  })
+
+  it('waystone: valuable and dangerous prefixes and suffixes, reward totals', async () => {
+    const w = mount(PriceCheckCard, { props: { id: 8, text: waystone } })
+    await flushPromises()
+    const text = w.text()
+    expect(text).toContain('OK waystone: high pack size')
+    expect(text).toContain('1 dangerous mod')
+    expect(text).toContain('Prefixes')
+    expect(text).toContain('Suffixes')
+    expect(w.find('[data-test="rewards"]').text()).toContain('Pack Size +34%')
+    const crit = w.findAll('li').find((li) => li.text().includes('Critical Hit Chance'))!
+    expect(crit.text()).toContain('⚠')
+    expect(w.findAll('button').some((b) => b.text() === 'Search trade')).toBe(true)
   })
 
   it('tablet: base, uses remaining and explicit filters', async () => {
     const w = mount(PriceCheckCard, { props: { id: 3, text: tablet } })
-    await flushPromises()
+    await searchTrade(w)
     expect(w.text()).toContain('17 uses remaining')
     expect(w.text()).toContain('Map Device')
     const [, query] = invoke.mock.calls.find((c) => c[0] === 'trade:search')!
     expect((query as { query: { type: string } }).query.type).toBe('Delirium Tablet')
   })
 
-  it('rare: per-mod toggles, add stat, Instant Buyout listings without whispers', async () => {
-    const w = mount(PriceCheckCard, { props: { id: 4, text: rare } })
+  it('gear: rates the stats, never searches trade (in-town shortcut does that)', async () => {
+    const w = mount(PriceCheckCard, { props: { id: 6, text: rare } })
     await flushPromises()
+    expect(w.text()).toContain('Strong: several top-tier key stats')
+    expect(w.text()).toContain('★')
+    expect(w.text()).toContain('T1')
+    expect(w.text()).toContain('General rules, not for your build')
     expect(w.text()).toContain('+161 to maximum Life')
-    expect(w.find('input[placeholder^="+ Add stat"]').exists()).toBe(true)
+    expect(w.find('input[placeholder^="+ Add stat"]').exists()).toBe(false)
+    expect(w.findAll('button').some((b) => b.text() === 'Search trade')).toBe(false)
+    expect(invoke).not.toHaveBeenCalledWith('trade:search', expect.anything(), expect.anything())
+  })
+
+  it('auto-search in Settings: waystones search straight away, gear still does not', async () => {
+    const settings = useSettingsStore()
+    settings.settings = {
+      ...settings.settings,
+      priceCheck: { ...settings.settings.priceCheck, autoSearch: true },
+    }
+    const gear = mount(PriceCheckCard, { props: { id: 4, text: rare } })
+    await flushPromises()
+    expect(invoke).not.toHaveBeenCalledWith('trade:search', expect.anything(), 'check-4')
+    expect(gear.text()).not.toContain('Instant Buyout')
+    const w = mount(PriceCheckCard, { props: { id: 7, text: waystone } })
+    await flushPromises()
+    expect(invoke).toHaveBeenCalledWith('trade:search', expect.anything(), 'check-7')
     expect(w.text()).toContain('42 Instant Buyout')
-    expect(w.text()).not.toContain('Online only')
-    expect(w.findAll('button').some((b) => b.text() === 'Whisper')).toBe(false)
-    const [, query] = invoke.mock.calls.find((c) => c[0] === 'trade:search')!
-    expect((query as { query: { status: { option: string } } }).query.status.option).toBe(
-      'securable',
-    )
   })
 
   it('unique: ninja price first, live listings on demand', async () => {

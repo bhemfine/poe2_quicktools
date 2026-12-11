@@ -290,9 +290,13 @@ export function categoryFor(itemClass: string, filters: TradeFilters): string | 
       .find((g) => g.id === 'type_filters')
       ?.filters.find((f) => f.id === 'category')
       ?.option?.options.filter((o): o is { id: string; text: string } => !!o.id) ?? []
+  // Item text says "One Hand Swords"; the trade site calls it "One-Handed Sword".
+  const handed = itemClass.replace(/^(One|Two) Hand /, '$1-Handed ')
   const wanted = [
     CLASS_TO_CATEGORY_TEXT[itemClass],
     itemClass,
+    handed.replace(/es$/, ''),
+    handed.replace(/s$/, ''),
     itemClass.replace(/ies$/, 'y'),
     itemClass.replace(/es$/, ''),
     itemClass.replace(/s$/, ''),

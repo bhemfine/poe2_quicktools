@@ -58,7 +58,7 @@ export const useOverlayStore = defineStore('overlay', () => {
     if (rewardsOpen.value) converterOpen.value = false
   }
 
-  function showNotice(n: NoticeEvent, ms = 4000): void {
+  function showNotice(n: NoticeEvent, ms = 2500): void {
     notice.value = n
     setTimeout(() => {
       if (notice.value === n) notice.value = null

@@ -24,7 +24,7 @@ describe('hotkey cheat sheet', () => {
     const text = w.text()
     expect(text).toContain('Price check')
     expect(text).toContain('Hide list')
-    expect(text).toContain('Rewards')
+    expect(text).toContain('Price search')
     // Compact in game: the explanations appear only in mouse mode.
     expect(text).not.toContain('Hover an item')
     expect(text).not.toContain('QuickTools keys')

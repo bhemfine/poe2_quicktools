@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { parseItem } from '../../../shared/parser/parse'
 import { buildModel, type PriceCheckModel } from '../../../shared/query/model'
+import { rateItem } from '../../../shared/rating'
 import { api } from '../../bridge'
 import { useTradeSearch } from '../../composables/useTradeSearch'
 import { useEconomyStore } from '../../stores/economy'
@@ -12,6 +13,7 @@ import RateLimitMeter from '../RateLimitMeter.vue'
 import RawItemCard from '../RawItemCard.vue'
 import CommodityPanel from './CommodityPanel.vue'
 import FiltersPanel from './FiltersPanel.vue'
+import ItemRating from './ItemRating.vue'
 import ListingsPanel from './ListingsPanel.vue'
 import TabletInfo from './TabletInfo.vue'
 import WaystoneInfo from './WaystoneInfo.vue'
@@ -37,8 +39,25 @@ const unique = computed(() =>
 const ninjaUrl = computed(() => commodity.value?.url ?? unique.value?.url ?? null)
 watch(ninjaUrl, (u) => (overlay.ninjaUrl = u), { immediate: true })
 
-const searchable = computed(() => ['waystone', 'tablet', 'gear'].includes(item.kind))
+// Gear is rated only (price it with the in-town trade shortcut); waystones and tablets can search.
+const searchable = computed(() => ['waystone', 'tablet'].includes(item.kind))
 const showLive = ref(false)
+// Waystones and tablets search the trade site only on "Search trade" unless Settings say otherwise.
+const showTrade = ref(settingsStore.settings.priceCheck.autoSearch)
+
+/** Waystone/tablet/gear rating; jackpot mods from Settings count as valuable. */
+const rating = computed(() => {
+  const jackpot = settingsStore.settings.jackpotMods
+  const lines = new Set(
+    matched.value.filter((m) => m.match && jackpot.includes(m.match.id)).map((m) => m.line.text),
+  )
+  return rateItem(item, lines)
+})
+
+function searchTrade(): void {
+  showTrade.value = true
+  runSearch()
+}
 
 function rebuild(): void {
   if (!economy.trade || !economy.matcher) return
@@ -76,8 +95,8 @@ function showLiveListings(): void {
 onMounted(() => {
   rebuild()
   reportHealth()
-  // Auto-search once for items that only have a live price (one search + one fetch).
-  if (searchable.value && economy.league?.league) runSearch()
+  // Auto-search once (one search + one fetch) only when turned on in Settings.
+  if (showTrade.value && searchable.value && economy.league?.league) runSearch()
 })
 watch(
   () => economy.trade?.version,
@@ -85,7 +104,7 @@ watch(
     if (v && !old) {
       rebuild()
       reportHealth()
-      if (searchable.value && economy.league?.league) runSearch()
+      if (showTrade.value && searchable.value && economy.league?.league) runSearch()
     }
   },
 )
@@ -180,17 +199,33 @@ const fallbackMessage = computed(() => {
       <ListingsPanel v-else :state="search.state" />
     </template>
 
-    <!-- Waystones, tablets, gear: live trade search -->
+    <!-- Waystones, tablets, gear: rating; waystones and tablets can search trade on demand -->
     <template v-else>
+      <ItemRating v-if="rating" :rating="rating" />
       <WaystoneInfo v-if="item.kind === 'waystone'" :item="item" />
       <TabletInfo v-if="item.kind === 'tablet'" :item="item" />
-      <p v-if="!economy.league?.league" class="text-xs text-amber-300">Pick a league to search.</p>
-      <FiltersPanel v-if="model" v-model="model" @search="runSearch" />
-      <p v-else class="text-xs text-neutral-400">{{ fallbackMessage || 'Loading trade data…' }}</p>
-      <ListingsPanel :state="search.state" />
+      <template v-if="!searchable" />
+      <button
+        v-else-if="!showTrade"
+        type="button"
+        class="rounded bg-sky-700 px-2 py-0.5 text-xs text-white hover:bg-sky-600"
+        @click="searchTrade"
+      >
+        Search trade
+      </button>
+      <template v-else>
+        <p v-if="!economy.league?.league" class="text-xs text-amber-300">
+          Pick a league to search.
+        </p>
+        <FiltersPanel v-if="model" v-model="model" @search="runSearch" />
+        <p v-else class="text-xs text-neutral-400">
+          {{ fallbackMessage || 'Loading trade data…' }}
+        </p>
+        <ListingsPanel :state="search.state" />
+      </template>
     </template>
 
-    <footer v-if="searchable || showLive" class="border-t border-neutral-800 pt-1">
+    <footer v-if="(searchable && showTrade) || showLive" class="border-t border-neutral-800 pt-1">
       <RateLimitMeter />
     </footer>
   </div>

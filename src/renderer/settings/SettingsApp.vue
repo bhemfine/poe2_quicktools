@@ -416,6 +416,26 @@ const ninjaErrors = computed(() => Object.entries(economy.status.ninjaErrors))
       <p class="text-sm text-neutral-400">
         Trade searches show Instant Buyout listings only, so there is no need to whisper sellers.
       </p>
+      <label class="flex items-center gap-2">
+        <input
+          type="checkbox"
+          :checked="s.priceCheck.autoSearch"
+          @change="
+            settingsStore.update({
+              priceCheck: {
+                ...s.priceCheck,
+                autoSearch: ($event.target as HTMLInputElement).checked,
+              },
+            })
+          "
+        />
+        Search the trade site straight away for waystones and tablets
+      </label>
+      <p class="text-sm text-neutral-400">
+        Off: the price window shows which prefixes and suffixes are worth having, and searches only
+        when you press <b>Search trade</b>. Gear is only rated (use the in-town trade shortcut to
+        price it). Currency and uniques always show their poe.ninja price.
+      </p>
     </section>
 
     <section class="space-y-2">

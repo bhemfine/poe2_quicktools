@@ -14,6 +14,7 @@ import {
   tradeStaticSchema,
   tradeStatsSchema,
   type TradeFetchResult,
+  type TradeLeagues,
   type TradeSearchResult,
 } from '../../../shared/schemas'
 import type { TradeData } from '../../../shared/trade-data'
@@ -93,6 +94,16 @@ export class TradeApi {
       // Changes whenever GGG changes stat ids or texts; the renderer rebuilds its indexes on change.
       version: hashOf([stats, items, filters]),
     }
+  }
+
+  /** Fetches only the league list (small), e.g. to notice a new league between full data loads. */
+  async loadLeagues(): Promise<TradeLeagues> {
+    const res = await this.http.request<unknown>('GET', `${BASE}/data/leagues`)
+    if (res.status !== 200)
+      throw new HttpError(res.status, 'leagues', `trade data leagues: HTTP ${res.status}`)
+    const data = parseOrThrow(tradeLeaguesSchema, res.body, 'trade2 /data/leagues')
+    this.cache.set('trade-leagues', data)
+    return data
   }
 
   async search(league: string, query: unknown, group?: string): Promise<TradeSearchResult> {

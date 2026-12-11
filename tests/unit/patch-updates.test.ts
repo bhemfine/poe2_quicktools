@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { DataService } from '../../src/main/net/data-service'
+import { DataService, LEAGUE_WAIT_RECHECK_MS } from '../../src/main/net/data-service'
 import { DiskCache } from '../../src/main/net/disk-cache'
 import type { HttpClient, HttpResponse } from '../../src/main/net/http'
 import { RemoteConfigService } from '../../src/main/net/remote-config'
@@ -195,6 +195,90 @@ describe('patch detection (trade data re-check)', () => {
     expect(svc.getTrade()!.version).not.toBe(before)
     expect(svc.getStatus().trade).toBe('ready')
     svc.stop()
+  })
+
+  it('background searches (reward prices) never cancel a price check; a price check cancels them', async () => {
+    const cache = tempCache()
+    for (const n of tradeNames) cache.set(`trade-${n}`, fixture(n), Date.now())
+    const league = (fixture('leagues') as { result: Array<{ id: string }> }).result[0].id
+    const svc = new DataService(
+      fakeHttp(() => notFound),
+      cache,
+      { load: () => ({}), save: () => {} },
+      logger,
+      () => league,
+      () => BUNDLED_CONFIG.ninjaTypes,
+    )
+    await svc.start()
+    expect(svc.getLeague()?.league).toBe(league)
+    const cancel = vi.spyOn(svc.tradeApi.limiter, 'cancelGroup')
+    await svc.search({ query: {} }, 'bg:rewards')
+    expect(cancel).not.toHaveBeenCalled()
+    await svc.search({ query: {} }, 'check-1')
+    expect(cancel).toHaveBeenCalledWith('check-1')
+    svc.stop()
+  })
+
+  it('between leagues uses Standard, checks the league list every 15 min and switches to the new league', async () => {
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'],
+    })
+    try {
+      const between = {
+        result: [
+          { id: 'Standard', realm: 'poe2', text: 'Standard' },
+          { id: 'Hardcore', realm: 'poe2', text: 'Hardcore' },
+        ],
+      }
+      const opened = {
+        result: [
+          ...between.result,
+          { id: 'Conquerors of Wraeclast', realm: 'poe2', text: 'Conquerors of Wraeclast' },
+          { id: 'HC Conquerors of Wraeclast', realm: 'poe2', text: 'HC Conquerors of Wraeclast' },
+        ],
+      }
+      let leagues: unknown = between
+      const cache = tempCache()
+      for (const n of tradeNames)
+        cache.set(`trade-${n}`, n === 'leagues' ? between : fixture(n), Date.now())
+      const http = fakeHttp((url) => {
+        const name = /\/data\/(\w+)$/.exec(url)?.[1]
+        if (name === 'leagues') return ok(leagues)
+        return name ? ok(fixture(name)) : notFound
+      })
+      const svc = new DataService(
+        http,
+        cache,
+        { load: () => ({}), save: () => {} },
+        logger,
+        () => 'Forbidden Rites', // last league, now ended
+        () => BUNDLED_CONFIG.ninjaTypes,
+      )
+      const updated = vi.fn()
+      svc.on('updated', updated)
+      await svc.start()
+      expect(svc.getLeague()?.league).toBe('Standard')
+
+      await vi.advanceTimersByTimeAsync(LEAGUE_WAIT_RECHECK_MS)
+      expect(svc.getLeague()?.league).toBe('Standard') // still waiting
+      expect(http.calls.filter((u) => u.endsWith('/data/leagues'))).toHaveLength(1)
+      expect(http.calls.some((u) => u.endsWith('/data/stats'))).toBe(false) // only the small list
+
+      leagues = opened
+      await vi.advanceTimersByTimeAsync(LEAGUE_WAIT_RECHECK_MS)
+      await vi.waitFor(() => expect(svc.getLeague()?.league).toBe('Conquerors of Wraeclast'))
+      expect(http.calls.some((u) => u.endsWith('/data/stats'))).toBe(true) // full reload with it
+      expect(updated).toHaveBeenCalledWith(
+        expect.stringMatching(/League changed.*Conquerors of Wraeclast/),
+      )
+
+      const calls = http.calls.length
+      await vi.advanceTimersByTimeAsync(LEAGUE_WAIT_RECHECK_MS * 2)
+      expect(http.calls.filter((u, i) => i >= calls && u.endsWith('/data/leagues'))).toHaveLength(0)
+      svc.stop()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does not re-fetch for unknown mods when the data is only minutes old', async () => {

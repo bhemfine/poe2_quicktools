@@ -117,6 +117,42 @@ export class PriceIndex {
     return { ...pick, name }
   }
 
+  /**
+   * Every poe.ninja item whose name contains `query` (case-insensitive): names that start with it
+   * first, then a word that starts with it, then anywhere; dearest first within each. Uniques
+   * shared by several bases are listed once per base.
+   */
+  search(query: string, limit = 40): Array<PricePoint & { baseType?: string }> {
+    const q = query.trim().toLowerCase()
+    if (!q) return []
+    const rank = (name: string): number => {
+      const n = name.toLowerCase()
+      if (n.startsWith(q)) return 0
+      if (n.includes(` ${q}`) || n.includes(`'${q}`)) return 1
+      return n.includes(q) ? 2 : -1
+    }
+    const hits: Array<PricePoint & { baseType?: string; rank: number }> = []
+    for (const p of this.byName.values()) {
+      const r = rank(p.name)
+      if (r >= 0) hits.push({ ...p, rank: r })
+    }
+    for (const list of this.uniques.values()) {
+      for (const p of list) {
+        const [name, baseType] = p.name.split('|')
+        const r = rank(name)
+        if (r >= 0) hits.push({ ...p, name, baseType: baseType || undefined, rank: r })
+      }
+    }
+    return hits
+      .sort((x, y) => x.rank - y.rank || y.divine - x.divine)
+      .slice(0, limit)
+      .map((h) => {
+        const { rank, ...p } = h
+        void rank
+        return p
+      })
+  }
+
   /** Every priced item of one poe.ninja exchange group ("Verisium", "Expedition"…), dearest first. */
   ofType(type: string): PricePoint[] {
     return [...this.byName.values()]
