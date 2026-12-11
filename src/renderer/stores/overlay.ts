@@ -58,12 +58,30 @@ export const useOverlayStore = defineStore('overlay', () => {
     if (rewardsOpen.value) converterOpen.value = false
   }
 
+  let noticeUntil = 0
+  let noticeSeq = 0
+  /**
+   * Shows a short message for `ms` (2.5 s by default). Without a game window nobody sees it, so it
+   * is dropped; a hidden overlay doesn't redraw, so a message must never outlive its time there.
+   */
   function showNotice(n: NoticeEvent, ms = 2500): void {
+    if (!state.value.attached) return
     notice.value = n
+    noticeUntil = Date.now() + ms
+    // A counter, not the object: Vue hands back a proxy, so `notice.value === n` is never true.
+    const seq = ++noticeSeq
     setTimeout(() => {
-      if (notice.value === n) notice.value = null
+      if (seq === noticeSeq) notice.value = null
     }, ms)
   }
+
+  // The overlay was hidden (game closed, alt-tab): clear a message whose time is up.
+  watch(
+    () => [state.value.attached, state.value.gameActive],
+    () => {
+      if (notice.value && Date.now() >= noticeUntil) notice.value = null
+    },
+  )
 
   watch(
     () => card.value !== null || converterOpen.value || rewardsOpen.value,

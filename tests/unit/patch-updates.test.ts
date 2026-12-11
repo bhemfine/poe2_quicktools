@@ -183,14 +183,15 @@ describe('patch detection (trade data re-check)', () => {
 
   it('fetches GGG data again when a price check finds unknown mods and the data is old', async () => {
     const { svc, http } = setup(2 * 60 * 60 * 1000)
-    const updated = vi.fn()
-    svc.on('updated', updated)
+    const trade = vi.fn()
+    svc.on('trade', trade)
     await svc.start()
     expect(http.calls).toEqual([]) // served from the disk cache
     const before = svc.getTrade()!.version
 
     svc.reportCheck(report(5, 1))
-    await vi.waitFor(() => expect(updated).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(svc.getTrade()!.version).not.toBe(before))
+    expect(trade).toHaveBeenCalled()
     expect(http.calls.some((u) => u.endsWith('/data/stats'))).toBe(true)
     expect(svc.getTrade()!.version).not.toBe(before)
     expect(svc.getStatus().trade).toBe('ready')

@@ -196,7 +196,6 @@ export class DataService extends EventEmitter<DataEvents> {
         this.health.reset()
         this.updateHealth()
         this.emit('trade', data)
-        if (previous) this.emit('updated', 'Game data updated: new or changed mods were loaded.')
       }
       this.applyLeague(resolveLeague(data.leagues, this.getSavedLeague()))
     } catch (e) {
