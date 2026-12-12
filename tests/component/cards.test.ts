@@ -153,7 +153,7 @@ describe('price check cards render from fixtures', () => {
     await flushPromises()
     const text = w.text()
     expect(text).toContain('OK waystone: high pack size')
-    expect(text).toContain('1 dangerous mod')
+    expect(text).toContain('2 dangerous mods')
     expect(text).toContain('Prefixes')
     expect(text).toContain('Suffixes')
     expect(w.find('[data-test="rewards"]').text()).toContain('Pack Size +34%')

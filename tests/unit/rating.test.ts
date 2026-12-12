@@ -55,7 +55,7 @@ describe('item rating', () => {
       generation: 'prefix',
     })
     expect(r.verdict).toMatchObject({ level: 'good' })
-    expect(r.verdict.text).toMatch(/high pack size.*1 dangerous mod/)
+    expect(r.verdict.text).toMatch(/high pack size.*2 dangerous mods/)
 
     const c = rateItem(parseItem(seed('ee2-waystone-corrupted-all-props.txt')))!
     const danger = c.mods.filter((m) => m.danger).map((m) => m.text)
@@ -82,6 +82,38 @@ describe('item rating', () => {
         line,
       ).toBe(true)
     expect(ruleFor('Boots')!.danger).toBeUndefined()
+  })
+
+  it('PoE 2 1.0 waystone and tablet wording is recognised', () => {
+    const way = ruleFor('Waystones')!
+    for (const line of [
+      '30% increased Quantity of Items found in Map',
+      'Map has 40% increased Magic Monsters',
+      'Map has 35% increased number of Rare Monsters',
+      '20% increased Quantity of Waystones found in Map',
+    ])
+      expect(
+        way.patterns.some((p) => p.test(line)),
+        line,
+      ).toBe(true)
+    for (const line of [
+      'Players are Cursed with Temporal Chains',
+      'Players and their Minions deal no damage for 3 out of every 10 seconds',
+      'Players are Marked for Death for 4 seconds after killing a Rare or Unique monster',
+      'Players have 20% less maximum Life and Energy Shield',
+      'Monster Damage Penetrates 15% Elemental Resistances',
+      'Monsters fire 2 additional Projectiles',
+    ])
+      expect(
+        way.danger!.some((p) => p.test(line)),
+        line,
+      ).toBe(true)
+    const tablet = ruleFor('Tablet')!
+    expect(
+      tablet.patterns.some((p) =>
+        p.test('Map has 25% chance to contain three additional Breaches'),
+      ),
+    ).toBe(true)
   })
 
   it('only waystones, tablets and gear are rated; every common slot has rules', () => {
