@@ -20,7 +20,6 @@ export const useOverlayStore = defineStore('overlay', () => {
   /** Verisium / Expedition reward prices (shares the converter's spot, so only one is open). */
   const rewardsOpen = ref(false)
   /** poe.ninja page of the item on the open card, for the "Open on poe.ninja" hotkey. */
-  const ninjaUrl = ref<string | null>(null)
   const notice = ref<NoticeEvent | null>(null)
   const state = ref<OverlayState>({
     attached: false,
@@ -45,7 +44,6 @@ export const useOverlayStore = defineStore('overlay', () => {
     card.value = null
     converterOpen.value = false
     rewardsOpen.value = false
-    ninjaUrl.value = null
   }
 
   function toggleConverter(): void {
@@ -92,7 +90,6 @@ export const useOverlayStore = defineStore('overlay', () => {
     card,
     converterOpen,
     rewardsOpen,
-    ninjaUrl,
     notice,
     state,
     showItem,

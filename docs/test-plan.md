@@ -22,23 +22,23 @@ How to use: work top to bottom, tick **Pass** or write what happened. Each ID ma
 | 1.1 | Start QuickTools with PoE 2 already running. | Overlay attaches; nothing visible until a hotkey. Log: `attached …`. | |
 | 1.2 | Start QuickTools **before** PoE 2, wait 15 s. | Tray balloon "Waiting for Path of Exile 2". Launch the game → overlay attaches. | |
 | 1.3 | Set PoE 2 to **exclusive Fullscreen**, restart QuickTools, wait 15 s. (M1 #8) | Tray balloon "PoE 2 is in exclusive fullscreen" with instructions. No crash. | |
-| 1.4 | Hover a Waystone, press **Ctrl + D**. Repeat for a Tablet, a rare armour, a currency stack. (M1 #1) | Card appears next to the cursor with the right item class and base. Log line `item text in N ms`. | |
+| 1.4 | Hover a Waystone, press **F2**. Repeat for a Tablet, a rare armour, a currency stack. (M1 #1) | Card appears next to the cursor with the right item class and base. Log line `item text in N ms`. | |
 | 1.5 | Repeat 1.4 twenty times on one item, note the `item text in N ms` values. (M1 #1) | Median ≤ 300 ms. | |
 | 1.6 | In PoE 2 Options, turn **off** "Show advanced item descriptions" style toggles; price-check a rare. (M1 #2) | Card shows mod tiers (T1, T2…) — i.e. the copy was the advanced text. No "Copied without advanced descriptions" warning. | |
 | 1.7 | Copy some text in Notepad, then price-check an item in game, then paste in Notepad. (M1 #3) | Notepad text pastes back, not the item. | |
 | 1.8 | Settings → turn off **Restore my clipboard**; repeat 1.7. | The item text pastes. Turn the setting back on. | |
-| 1.9 | Alt-tab to Notepad, press **Ctrl + D** there. (M1 #4) | Notepad receives Ctrl+D normally; no card, no synthetic copy. | |
-| 1.10 | Close QuickTools. Edit `%APPDATA%\PoE2QuickTools\settings.json`: set `"price-check": "Ctrl + Shift + Q"`. Start again. (M1 #5) | Only Ctrl+Shift+Q price-checks; Ctrl+D does nothing in game. Then set it back (or Settings → Reset). | |
+| 1.9 | Alt-tab to Notepad, press **F2** there. (M1 #4) | Notepad receives F2 normally; no card, no synthetic copy. | |
+| 1.10 | Close QuickTools. Edit `%APPDATA%\PoE2QuickTools\settings.json`: set `"price-check": "Ctrl + Shift + Q"`. Start again. (M1 #5) | Only Ctrl+Shift+Q price-checks; F2 does nothing in game. Then set it back (or Settings → Reset). | |
 | 1.11 | Bind Price check to a combo another running program owns (e.g. a screenshot tool's hotkey), focus PoE 2. (M1 #5) | Settings row shows "Could not register: in use by another program"; log has a matching `WARN [hotkeys]` line. | |
 | 1.12 | With no card open, click around in the game. (M1 #6) | Every click reaches the game (move, loot, open panels). | |
 | 1.13 | Open a rare card, click a mod checkbox. | Checkbox toggles; the game does not receive the click; keyboard still controls the game. | |
 | 1.14 | Click a **min** box on the card and type `123`. Press W/A/S/D/Q while typing. (M1 #6) | Digits/letters go into the box; nothing happens in game. | |
 | 1.15 | While typing, press **Esc**. (M1 #6) | Focus returns to the game (keys reach the game again); card stays open. | |
-| 1.16 | Press **Shift + Space** in game, then again. | First press makes the overlay interactive (keyboard focus); second returns to the game. Note: this shadows Shift+dodge while bound. | |
+| 1.16 | Press **F6** in game, then again. | Key list hides, leaving a small "F6 QuickTools" tag in its place (click-through); second press shows the list again. | |
 | 1.17 | Open a card, Alt-tab away, Alt-tab back. (M1 #9) | Overlay hides while away; comes back without stealing focus (game keys work immediately). | |
 | 1.18 | Open a card, move the mouse far away (not over the card). | Quick-peek card closes. With **Pin** (or Ctrl + Shift + P) it stays. | |
 | 1.19 | Open a card, press **Esc** while the game is focused. | Card closes (Dismiss hotkey). Esc does nothing to QuickTools when no card is open (game menu opens normally). | |
-| 1.20 | Hover nothing (empty ground), press Ctrl + D. | Notice "Couldn't read item. Hover an item and try again." | |
+| 1.20 | Hover nothing (empty ground), press F2. | Notice "Couldn't read item. Hover an item and try again." | |
 | 1.21 | Run PoE 2 **as administrator**, QuickTools normally. | Error dialog "PoE 2 window – no access" explaining to run both the same way. | |
 | 1.22 | Check `src/main/**` files that came from Exiled Exchange 2. (M1 #12) | Each starts with the `Adapted from Exiled-Exchange-2 … (MIT)` header and is listed in `THIRD_PARTY_NOTICES.md`. (Already true — just confirm.) | |
 
@@ -107,8 +107,7 @@ With Developer tools on, hover each item from 0.5 and press **Price check** then
 | 4.10 | Rare: **+ Add stat** "total elemental resistance", set a min, Search. | Pseudo stat added and used. | |
 | 4.11 | Listings. | Header says "N Instant Buyout". Up to 10 rows: price, compare value, seller. No Whisper button; only Instant Buyout listings appear. | |
 | 4.12 | "Buy on trade site" link. | Opens the same search (Instant Buyout filter set) on pathofexile.com/trade2. | |
-| 4.13 | **Ctrl + Alt + D** on a currency/unique card. | Opens that item on poe.ninja. | |
-| 4.16 | **Ctrl + D** on a waystone, a tablet and rare gear (Settings: automatic trade search off, the default). | Verdict box; waystones also show reward totals (strong ones green). Mods listed under **Prefixes** and **Suffixes** with "n valuable of m"; valuable mods ★ green, dangerous waystone mods ⚠ red; tier badge and roll %. Waystones/tablets have **Search trade**; gear has no trade search at all. Setting on → waystones/tablets search straight away, gear still does not. | |
+| 4.16 | **F2** on a waystone, a tablet and rare gear (Settings: automatic trade search off, the default). | Verdict box; waystones also show reward totals (strong ones green). Mods listed under **Prefixes** and **Suffixes** with "n valuable of m"; valuable mods ★ green, dangerous waystone mods ⚠ red; tier badge and roll %. Waystones/tablets have **Search trade**; gear has no trade search at all. Setting on → waystones/tablets search straight away, gear still does not. | |
 | 4.17 | Any notice (e.g. "Couldn't read item"). | Disappears after about 2.5 s. | |
 | 4.18 | Start QuickTools between leagues (only Standard/Hardcore listed), then the new league opens. | Uses Standard meanwhile; within 15 min shows "League changed: prices are now for …" and prices that league. | |
 | 4.15 | **F5** price search. | Opens with the cursor in the search box (type straight away; Esc gives the game back). Empty box: most valuable Ritual omens, Expedition and Verisium items. Typing 2+ letters lists every poe.ninja match (currency, omens, essences, runes, uniques with base), names starting with the text first, price in your currency order (above 1,000 → next larger currency), 7-day change, link to poe.ninja. Makes **no** trade site searches, ever. A price check (Ctrl + D) closes it. | |
@@ -122,7 +121,7 @@ With Developer tools on, hover each item from 0.5 and press **Price check** then
 |---|---|---|---|
 | 5.1 | Every action has a row; click one, press a combo. (M5 #1) | Captured and shown like `Ctrl + Shift + K`; applied at once. | |
 | 5.2 | While recording press Backspace; record again and press Esc. (M5 #1) | Backspace clears the binding ("Not set"); Esc cancels. | |
-| 5.3 | Record Ctrl + D on another action. (M5 #2) | Blocking error "Already used by …"; not saved. | |
+| 5.3 | Record F2 on another action. (M5 #2) | Blocking error "Already used by …"; not saved. | |
 | 5.4 | Record Ctrl + Q. (M5 #3) | Warning naming "Secondary skill slot Q"; **Use anyway** saves it. | |
 | 5.5 | Tick "I play with WASD movement", record A. (M5 #3) | Warning about movement. Add your own rebind under "My PoE 2 key rebinds" and record it → warning with your label. | |
 | 5.6 | Record a bare key (e.g. F7) and Alt + F4. (M5 #4) | F7: warning "No modifier…". Alt + F4: Windows usually swallows it; if captured → blocked. | |

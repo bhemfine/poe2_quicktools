@@ -36,14 +36,42 @@ describe('settings migration', () => {
       schemaVersion: 1,
       uiScale: 500,
       league: 'Runes of Aldur',
-      hotkeys: { 'converter-hud': 'not a key', 'open-ninja': '' },
+      hotkeys: { 'converter-hud': 'not a key', 'rewards-hud': '' },
       currencyOrder: ['chaos', 'vaal', 'divine', 'exalted'],
     })
     expect(s.uiScale).toBe(100)
     expect(s.league).toBe('Runes of Aldur')
     expect(s.hotkeys['converter-hud']).toBe(DEFAULT_HOTKEYS['converter-hud'])
-    expect(s.hotkeys['open-ninja']).toBe('')
+    expect(s.hotkeys['rewards-hud']).toBe('')
     expect(s.currencyOrder).toEqual(['chaos', 'vaal', 'divine', 'exalted'])
+  })
+
+  it('v2 moves the old default price check and hide keys to F2 and F6, keeping chosen keys', () => {
+    const old = migrateSettings({
+      schemaVersion: 1,
+      hotkeys: {
+        'price-check': 'Ctrl + D',
+        'toggle-cheatsheet': 'Ctrl + Alt + H',
+        'toggle-interactive': 'Shift + Space',
+        'open-ninja': 'Ctrl + Alt + D',
+      },
+    })
+    expect(old.hotkeys['price-check']).toBe('F2')
+    expect(old.hotkeys['toggle-cheatsheet']).toBe('F6')
+    expect(Object.keys(old.hotkeys)).not.toContain('toggle-interactive')
+    expect(Object.keys(old.hotkeys)).not.toContain('open-ninja')
+
+    const chosen = migrateSettings({
+      schemaVersion: 1,
+      hotkeys: {
+        'price-check': 'Ctrl + Shift + C',
+        'toggle-cheatsheet': 'Ctrl + Alt + H',
+        'converter-hud': 'F6',
+      },
+    })
+    expect(chosen.hotkeys['price-check']).toBe('Ctrl + Shift + C')
+    // F6 is taken by the converter here, so the hide key stays where it was.
+    expect(chosen.hotkeys['toggle-cheatsheet']).toBe('Ctrl + Alt + H')
   })
 
   it('applies patches through the same validation', () => {

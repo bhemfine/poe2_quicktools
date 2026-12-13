@@ -13,7 +13,7 @@ export const GAME_WINDOW_TITLE = 'Path of Exile 2'
 interface OverlayEvents {
   state: [OverlayState]
   /** Esc or the toggle key pressed while the overlay has keyboard focus. */
-  'overlay-key': ['escape' | 'toggle']
+  'overlay-key': ['escape']
 }
 
 /**
@@ -30,8 +30,6 @@ export class OverlayWindow extends EventEmitter<OverlayEvents> {
     hasAccess: true,
   }
   private mouseCaptured = false
-  /** Canonical toggle-interactive combo, matched in before-input-event while the overlay has focus. */
-  toggleKey = ''
 
   constructor(
     private logger: Logger,
@@ -64,9 +62,6 @@ export class OverlayWindow extends EventEmitter<OverlayEvents> {
       if (input.key === 'Escape') {
         event.preventDefault()
         this.emit('overlay-key', 'escape')
-      } else if (this.toggleKey && matchesInput(this.toggleKey, input)) {
-        event.preventDefault()
-        this.emit('overlay-key', 'toggle')
       }
     })
   }
@@ -124,11 +119,6 @@ export class OverlayWindow extends EventEmitter<OverlayEvents> {
     this.applyMouseMode()
   }
 
-  toggleInteractive(): void {
-    if (this.state.interactive) this.focusGame()
-    else this.activate()
-  }
-
   /** While idle, capture the mouse only while it is over a card (renderer hit-test). */
   setMouseCapture(capture: boolean): void {
     this.mouseCaptured = capture
@@ -152,19 +142,4 @@ export class OverlayWindow extends EventEmitter<OverlayEvents> {
     this.state = next
     this.emit('state', this.getState())
   }
-}
-
-function matchesInput(
-  combo: string,
-  input: { code: string; control: boolean; shift: boolean; alt: boolean },
-): boolean {
-  let key = input.code
-  if (key.startsWith('Key')) key = key.slice(3)
-  else if (key.startsWith('Digit')) key = key.slice(5)
-  const parts: string[] = []
-  if (input.control) parts.push('Ctrl')
-  if (input.shift) parts.push('Shift')
-  if (input.alt) parts.push('Alt')
-  parts.push(key)
-  return parts.join(' + ') === combo
 }

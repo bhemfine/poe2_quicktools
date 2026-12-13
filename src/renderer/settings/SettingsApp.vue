@@ -50,7 +50,7 @@ const POSITION_LABEL: Record<CheatSheetPosition, string> = {
   'top-right': 'Top right',
   'bottom-left': 'Bottom left',
   'bottom-right': 'Bottom right',
-  custom: 'Where I dragged it',
+  custom: 'Saved spot',
 }
 
 const timeOf = (ms?: number) =>
@@ -357,9 +357,8 @@ const ninjaErrors = computed(() => Object.entries(economy.status.ninjaErrors))
         </select>
         <span class="text-xs text-neutral-400"
           >Toggle in game with
-          {{ displayCombo(s.hotkeys['toggle-cheatsheet']) || 'its hotkey (unbound)' }}. To drag it
-          anywhere, press
-          {{ displayCombo(s.hotkeys['toggle-interactive']) || 'the mouse-mode key' }} in game.</span
+          {{ displayCombo(s.hotkeys['toggle-cheatsheet']) || 'its hotkey (unbound)' }}. While
+          hidden, a small tag with that key stays in its place.</span
         >
       </div>
       <div>

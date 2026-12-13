@@ -6,7 +6,6 @@ import { rateItem } from '../../../shared/rating'
 import { api } from '../../bridge'
 import { useTradeSearch } from '../../composables/useTradeSearch'
 import { useEconomyStore } from '../../stores/economy'
-import { useOverlayStore } from '../../stores/overlay'
 import { useSettingsStore } from '../../stores/settings'
 import PriceTag from '../PriceTag.vue'
 import RateLimitMeter from '../RateLimitMeter.vue'
@@ -20,7 +19,6 @@ import WaystoneInfo from './WaystoneInfo.vue'
 
 const props = defineProps<{ id: number; text: string }>()
 const economy = useEconomyStore()
-const overlay = useOverlayStore()
 const settingsStore = useSettingsStore()
 
 const item = parseItem(props.text)
@@ -36,8 +34,6 @@ const unique = computed(() =>
     ? (economy.prices?.findUnique(item.name, item.typeLine) ?? null)
     : null,
 )
-const ninjaUrl = computed(() => commodity.value?.url ?? unique.value?.url ?? null)
-watch(ninjaUrl, (u) => (overlay.ninjaUrl = u), { immediate: true })
 
 // Gear is rated only (price it with the in-town trade shortcut); waystones and tablets can search.
 const searchable = computed(() => ['waystone', 'tablet'].includes(item.kind))

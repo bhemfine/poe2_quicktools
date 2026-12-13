@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_HOTKEYS, HOTKEY_ACTIONS, type HotkeyBindings } from './hotkeys/actions'
 import { normalizeCombo } from './hotkeys/keys'
 
-export const SETTINGS_VERSION = 1
+export const SETTINGS_VERSION = 2
 
 /** Default display order (Settings → Display can reorder). */
 export const CURRENCIES = ['exalted', 'chaos', 'divine', 'vaal'] as const
@@ -112,6 +112,22 @@ export function migrateSettings(raw: unknown): Settings {
           .map((h) => [h.action, h.combo]),
       )
     }
+  }
+  if (version < 2 && input.hotkeys && typeof input.hotkeys === 'object') {
+    // v2: price check moved to F2 and "hide key list" to F6. Keys the player chose are kept;
+    // only the old defaults move (unless the new key is already taken by another action).
+    const keys = { ...(input.hotkeys as Record<string, unknown>) }
+    const taken = (combo: string) =>
+      Object.values(keys).some((v) => typeof v === 'string' && normalizeCombo(v) === combo)
+    const moves: Array<[string, string, string]> = [
+      ['price-check', 'Ctrl + D', 'F2'],
+      ['toggle-cheatsheet', 'Ctrl + Alt + H', 'F6'],
+    ]
+    for (const [action, from, to] of moves) {
+      const cur = keys[action]
+      if (typeof cur === 'string' && normalizeCombo(cur) === from && !taken(to)) keys[action] = to
+    }
+    input.hotkeys = keys
   }
   input.schemaVersion = SETTINGS_VERSION
   return settingsSchema.parse(input)

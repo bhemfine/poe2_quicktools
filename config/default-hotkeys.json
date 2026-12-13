@@ -1,10 +1,8 @@
 {
-  "price-check": "Ctrl + D",
+  "price-check": "F2",
   "converter-hud": "F4",
   "rewards-hud": "F5",
-  "toggle-interactive": "Shift + Space",
-  "open-ninja": "Ctrl + Alt + D",
-  "toggle-cheatsheet": "Ctrl + Alt + H",
+  "toggle-cheatsheet": "F6",
   "dismiss": "Escape",
   "save-item-text": "Ctrl + Alt + F12"
 }

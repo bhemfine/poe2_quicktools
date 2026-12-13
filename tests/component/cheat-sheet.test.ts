@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultSettings, type SettingsPatch } from '../../src/shared/settings'
@@ -19,55 +19,42 @@ const CheatSheet = (await import('../../src/renderer/components/CheatSheet.vue')
 describe('hotkey cheat sheet', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('lists the current bindings as keycaps', () => {
+  it('lists the current bindings as keycaps, compact and click-through', () => {
     const w = mount(CheatSheet)
     const text = w.text()
-    expect(text).toContain('Price check')
-    expect(text).toContain('Hide list')
-    expect(text).toContain('Price search')
-    // Compact in game: the explanations appear only in mouse mode.
-    expect(text).not.toContain('Hover an item')
-    expect(text).not.toContain('QuickTools keys')
-    expect(w.findAll('kbd').map((k) => k.text())).toEqual(
-      expect.arrayContaining(['Ctrl', 'D', 'F4', 'Esc', 'H']),
-    )
+    for (const label of ['Price check', 'Converter', 'Price search', 'Close', 'Hide'])
+      expect(text).toContain(label)
+    expect(text).not.toContain('Mouse mode')
+    expect(text).not.toContain('poe.ninja')
     expect(text).not.toContain('Save last item text')
+    expect(w.findAll('kbd').map((k) => k.text())).toEqual(['F2', 'F4', 'F5', 'Esc', 'F6'])
+    expect(w.find('aside').classes()).toContain('pointer-events-none')
   })
 
-  it('follows rebinds, drops unbound actions and moves to the chosen side', async () => {
+  it('follows rebinds, drops unbound actions and moves to the chosen side', () => {
     const settings = useSettingsStore()
     settings.settings = {
       ...settings.settings,
-      hotkeys: { ...settings.settings.hotkeys, 'price-check': 'F2', 'open-ninja': '' },
+      hotkeys: { ...settings.settings.hotkeys, 'price-check': 'Ctrl + D', 'rewards-hud': '' },
       cheatSheetPosition: 'top-right',
     }
     const w = mount(CheatSheet)
-    expect(w.text()).not.toContain('Open on poe.ninja')
-    expect(w.findAll('li')[0].text()).toBe('F2')
-    expect(w.find('aside').classes()).toContain('right-3')
+    expect(w.text()).not.toContain('Price search')
+    expect(w.findAll('li')[0].text()).toBe('Ctrl+D')
+    expect(w.find('aside').classes()).toContain('right-2')
   })
 
-  it('is click-through normally and draggable in mouse mode, saving the spot', async () => {
-    const still = mount(CheatSheet)
-    expect(still.find('aside').classes()).toContain('pointer-events-none')
-    await still.find('aside').trigger('pointerdown', { clientX: 5, clientY: 5, pointerId: 1 })
-    await still.find('aside').trigger('pointerup', { pointerId: 1 })
-    expect(updates).toHaveLength(0)
-
-    const w = mount(CheatSheet, { props: { draggable: true } })
-    const aside = w.find('aside')
-    expect(aside.classes()).toContain('pointer-events-auto')
-    expect(w.text()).toContain('Drag to move')
-    expect(w.text()).toContain('Hover an item, then press')
-    await aside.trigger('pointerdown', { clientX: 20, clientY: 300, pointerId: 1 })
-    await aside.trigger('pointermove', { clientX: 520, clientY: 400, pointerId: 1 })
-    await aside.trigger('pointerup', { pointerId: 1 })
-    await flushPromises()
-    const saved = updates.at(-1)!
-    expect(saved.cheatSheetPosition).toBe('custom')
-    expect(saved.cheatSheetOffset!.x).toBeCloseTo(500 / window.innerWidth)
-    expect(saved.cheatSheetOffset!.y).toBeCloseTo(100 / window.innerHeight)
-    // Follows the saved spot afterwards.
-    expect(aside.attributes('style')).toContain('left:')
+  it('when hidden, leaves a small tag with the show key in the same place', () => {
+    const settings = useSettingsStore()
+    settings.settings = {
+      ...settings.settings,
+      cheatSheetPosition: 'custom',
+      cheatSheetOffset: { x: 0, y: 0.5 },
+    }
+    const w = mount(CheatSheet, { props: { hidden: true } })
+    expect(w.find('[data-test="tag"]').text()).toBe('F6QuickTools')
+    expect(w.findAll('li')).toHaveLength(0)
+    expect(w.find('aside').attributes('style')).toContain('top: 50%')
+    expect(w.find('aside').classes()).toContain('pointer-events-none')
   })
 })

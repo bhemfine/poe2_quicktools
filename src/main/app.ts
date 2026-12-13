@@ -43,8 +43,6 @@ export class QuickToolsApp {
   private clipboard = new HostClipboard()
   private tray?: Tray
   private lastItemText = ''
-  /** A price window or the converter is on screen (reported by the overlay). */
-  private windowOpen = false
   private data!: DataService
   private remoteConfig!: RemoteConfigService
   private updater!: Updater
@@ -107,7 +105,6 @@ export class QuickToolsApp {
     registerIpc(this.handlers(), (e) => this.isTrustedSender(e))
 
     this.overlay = new OverlayWindow(this.logger, (url) => this.isAppUrl(url))
-    this.overlay.toggleKey = s.hotkeys['toggle-interactive']
     this.overlay.on('state', (state) => {
       this.hotkeys.setConditions({ gameActive: state.gameActive })
       this.broadcast('overlay-state', state)
@@ -115,7 +112,6 @@ export class QuickToolsApp {
     // Esc while typing in the overlay only hands focus back; the Dismiss hotkey closes cards.
     this.overlay.on('overlay-key', (key) => {
       if (key === 'escape') this.overlay.focusGame()
-      else this.overlay.toggleInteractive()
     })
     this.load(this.overlay.window, 'overlay')
     this.overlay.attach()
@@ -124,7 +120,6 @@ export class QuickToolsApp {
       this.clipboard.restore = next.restoreClipboard
       if (JSON.stringify(next.hotkeys) !== JSON.stringify(prev.hotkeys)) {
         this.hotkeys.setBindings(next.hotkeys)
-        this.overlay.toggleKey = next.hotkeys['toggle-interactive']
       }
       if (next.devTools !== prev.devTools) this.hotkeys.setConditions({ devTools: next.devTools })
       if (next.league !== prev.league) this.data.onSavedLeagueChanged()
@@ -189,23 +184,6 @@ export class QuickToolsApp {
     switch (action) {
       case 'price-check':
         this.priceCheck(combo)
-        break
-      case 'toggle-interactive':
-        // With nothing on screen, mouse mode would silently swallow clicks meant for the game.
-        // The key list counts: mouse mode is how it gets dragged.
-        if (
-          !this.overlay.getState().interactive &&
-          !this.windowOpen &&
-          !this.settings.get().cheatSheet
-        ) {
-          this.broadcast('notice', {
-            level: 'info',
-            message:
-              'Nothing to click yet. Price-check an item first, then press this to use its window.',
-          })
-          break
-        }
-        this.overlay.toggleInteractive()
         break
       case 'save-item-text':
         void this.saveItemFixture()
@@ -396,7 +374,6 @@ export class QuickToolsApp {
       'overlay:focus-game': () => this.overlay.focusGame(),
       'overlay:get-state': () => this.overlay.getState(),
       'overlay:set-card-open': (open) => {
-        this.windowOpen = open
         this.hotkeys.setConditions({ cardOpen: open })
       },
       'clipboard:write': (text) => clipboard.writeText(text),

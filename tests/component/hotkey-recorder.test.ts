@@ -14,7 +14,7 @@ const available = { value: true }
 const HotkeyRecorder = (await import('../../src/renderer/components/settings/HotkeyRecorder.vue'))
   .default
 
-function mountRecorder(action: keyof typeof DEFAULT_HOTKEYS = 'open-ninja') {
+function mountRecorder(action: keyof typeof DEFAULT_HOTKEYS = 'converter-hud') {
   return mount(HotkeyRecorder, {
     props: {
       action,
@@ -60,7 +60,7 @@ describe('hotkey recorder', () => {
   it('blocks a duplicate of another QuickTools action', async () => {
     const w = mountRecorder()
     await w.find('button').trigger('click')
-    press({ code: 'KeyD', key: 'd', ctrlKey: true })
+    press({ code: 'F2', key: 'F2' })
     await flushPromises()
     expect(w.text()).toContain('Already used by "Price check')
     expect(w.text()).not.toContain('Use anyway')
@@ -106,6 +106,6 @@ describe('hotkey recorder', () => {
       .findAll('button')
       .find((b) => b.text() === 'Reset')!
       .trigger('click')
-    expect(w.emitted('save')).toEqual([['Ctrl + D']])
+    expect(w.emitted('save')).toEqual([['F2']])
   })
 })
