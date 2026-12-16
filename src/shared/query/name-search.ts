@@ -62,13 +62,13 @@ export function searchNames(index: NamedItem[], query: string, limit = 12): Name
 
 /**
  * Trade search body for one item: Instant Buyout only, cheapest first. Gems leave out corrupted
- * ones (they can't be levelled or changed) and can ask for a minimum gem level.
+ * ones (they can't be levelled or changed) and can ask for one exact gem level.
  */
-export function nameQuery(item: NamedItem, opts: { minLevel?: number } = {}) {
+export function nameQuery(item: NamedItem, opts: { level?: number } = {}) {
   const filters: Record<string, { filters: Record<string, unknown> }> = {}
   if (item.kind === 'gem') {
     const misc: Record<string, unknown> = { corrupted: { option: 'false' } }
-    if (opts.minLevel && opts.minLevel > 1) misc.gem_level = { min: opts.minLevel }
+    if (opts.level) misc.gem_level = { min: opts.level, max: opts.level }
     filters.misc_filters = { filters: misc }
   }
   return {

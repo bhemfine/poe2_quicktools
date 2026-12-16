@@ -316,7 +316,12 @@ export class DataService extends EventEmitter<DataEvents> {
     if (e instanceof BusyError) return { kind: 'busy', message: 'Busy – try again in a moment.' }
     if (e instanceof CancelledError) return { kind: 'cancelled', message: e.message }
     if (e instanceof RateLimitedError) {
-      return { kind: 'rate-limited', message: 'Rate limit reached – waiting.', until: e.until }
+      return {
+        kind: 'rate-limited',
+        message:
+          'Trade site limit reached (searches in your browser count too). Searching again by itself',
+        until: e.until,
+      }
     }
     if (e instanceof InvalidLeagueError) return { kind: 'invalid-league', message: e.message }
     if (e instanceof SchemaError) {

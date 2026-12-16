@@ -65,7 +65,22 @@ describe('F3 trade search', () => {
     expect(searches).toHaveLength(1)
     expect((searches[0][1] as { query: { type: string } }).query.type).toBe('Grim Pillars')
     expect(w.text()).toContain('0 Instant Buyout')
-    expect(w.text()).toContain('Min level')
+    expect(w.text()).toContain('Gem level')
+
+    // Choosing a level searches again for exactly that level, once the choice settles.
+    vi.useFakeTimers()
+    const select = w.find('select[aria-label="Gem level"]')
+    await select.setValue('19')
+    await select.setValue('18')
+    await vi.advanceTimersByTimeAsync(1000)
+    vi.useRealTimers()
+    await flushPromises()
+    const again = invoke.mock.calls.filter((c) => c[0] === 'trade:search')
+    expect(again).toHaveLength(2)
+    expect(
+      (again[1][1] as { query: { filters: { misc_filters: { filters: unknown } } } }).query.filters
+        .misc_filters.filters,
+    ).toEqual({ corrupted: { option: 'false' }, gem_level: { min: 18, max: 18 } })
     w.unmount()
   })
 
@@ -81,6 +96,6 @@ describe('F3 trade search', () => {
       query: { name: string; type: string }
     }
     expect([q.query.name, q.query.type]).toEqual(['Andvarius', 'Gold Ring'])
-    expect(w.text()).not.toContain('Min level')
+    expect(w.text()).not.toContain('Gem level')
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   buildNameIndex,
   itemLabel,
@@ -24,7 +24,19 @@ const find = ref('')
 const input = ref<HTMLInputElement | null>(null)
 const active = ref(0)
 const picked = ref<NamedItem | null>(null)
-const minLevel = ref<number | ''>('')
+/** Exact gem level to search for; '' = any level. */
+const level = ref<number | ''>('')
+const LEVEL_SETTLE_MS = 800
+const LEVELS = Array.from({ length: 20 }, (_, i) => 20 - i)
+let rerun = false
+let levelTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(levelTimer))
+
+/** Scrolling through levels shouldn't send a search per level: wait until the choice settles. */
+function levelChanged(): void {
+  clearTimeout(levelTimer)
+  levelTimer = setTimeout(() => void run(), LEVEL_SETTLE_MS)
+}
 const search = useTradeSearch('trade-search-hud')
 
 onMounted(async () => {
@@ -47,10 +59,20 @@ function pick(item: NamedItem): void {
   void run()
 }
 
-function run(): Promise<void> | undefined {
-  if (!picked.value || search.state.loading) return
-  const level = typeof minLevel.value === 'number' ? minLevel.value : undefined
-  return search.runQuery(nameQuery(picked.value, { minLevel: level }))
+async function run(): Promise<void> {
+  if (!picked.value) return
+  // A change while a search is running searches again once it's done, so the listings always
+  // match the level shown.
+  if (search.state.loading) {
+    rerun = true
+    return
+  }
+  const lvl = typeof level.value === 'number' ? level.value : undefined
+  await search.runQuery(nameQuery(picked.value, { level: lvl }))
+  if (rerun) {
+    rerun = false
+    await run()
+  }
 }
 
 function onKey(e: KeyboardEvent): void {
@@ -139,17 +161,16 @@ const kindLabel = (i: NamedItem) => (i.kind === 'gem' ? 'Gem' : 'Unique')
           <span v-if="picked.name" class="text-neutral-500">{{ picked.type }}</span>
           <template v-if="picked.kind === 'gem'">
             <label class="ml-auto text-neutral-400">
-              Min level
-              <input
-                v-model.number="minLevel"
-                type="number"
-                min="1"
-                max="21"
-                placeholder="any"
-                class="ml-1 w-14 rounded bg-neutral-800 px-1"
-                aria-label="Minimum gem level"
-                @keydown.enter="run()"
-              />
+              Gem level
+              <select
+                v-model="level"
+                class="ml-1 rounded bg-neutral-800 px-1"
+                aria-label="Gem level"
+                @change="levelChanged"
+              >
+                <option value="">Any</option>
+                <option v-for="l in LEVELS" :key="l" :value="l">{{ l }}</option>
+              </select>
             </label>
           </template>
           <button

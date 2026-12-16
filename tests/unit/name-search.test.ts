@@ -46,14 +46,16 @@ describe('trade search by name', () => {
     expect(searchNames(index, 'g')).toEqual([])
   })
 
-  it('builds an Instant Buyout, cheapest-first search; gems skip corrupted and can set a level', () => {
-    expect(nameQuery({ kind: 'gem', type: 'Grim Feast' }, { minLevel: 20 })).toEqual({
+  it('builds an Instant Buyout, cheapest-first search; gems skip corrupted and can ask for one exact level', () => {
+    expect(nameQuery({ kind: 'gem', type: 'Grim Feast' }, { level: 20 })).toEqual({
       query: {
         status: { option: 'securable' },
         type: 'Grim Feast',
         stats: [],
         filters: {
-          misc_filters: { filters: { corrupted: { option: 'false' }, gem_level: { min: 20 } } },
+          misc_filters: {
+            filters: { corrupted: { option: 'false' }, gem_level: { min: 20, max: 20 } },
+          },
         },
       },
       sort: { price: 'asc' },

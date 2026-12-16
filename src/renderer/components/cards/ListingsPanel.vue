@@ -47,7 +47,7 @@ function compareAmount(l: Listing): string | null {
   <div class="space-y-1 text-xs">
     <div v-if="state.loading" class="text-neutral-400">Searching…</div>
     <div v-else-if="state.error" class="text-red-300">
-      {{ state.error.message }}<span v-if="countdown"> ({{ countdown }} s)</span>
+      {{ state.error.message }}<span v-if="countdown"> in {{ countdown }} s</span>
     </div>
     <template v-else-if="state.total !== null">
       <div class="text-neutral-400">
