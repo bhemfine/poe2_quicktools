@@ -7,6 +7,7 @@ import FloatingCard from '../components/FloatingCard.vue'
 import LeaguePicker from '../components/LeaguePicker.vue'
 import PriceCheckCard from '../components/cards/PriceCheckCard.vue'
 import RewardsHud from '../components/RewardsHud.vue'
+import TradeSearchHud from '../components/TradeSearchHud.vue'
 import { useMouseCapture } from '../composables/useMouseCapture'
 import { useEconomyStore } from '../stores/economy'
 import { useOverlayStore } from '../stores/overlay'
@@ -54,6 +55,7 @@ onMounted(async () => {
       if (action === 'dismiss') store.dismiss()
       else if (action === 'converter-hud') store.toggleConverter()
       else if (action === 'rewards-hud') store.toggleRewards()
+      else if (action === 'trade-search') store.toggleTrade()
     }),
   )
   window.addEventListener('focusin', onFocusIn)
@@ -69,7 +71,13 @@ onBeforeUnmount(() => {
   <div class="h-screen w-screen select-none">
     <!-- Hidden while a card or the converter is open so it never covers them. -->
     <CheatSheet
-      v-if="store.state.attached && !store.card && !store.converterOpen && !store.rewardsOpen"
+      v-if="
+        store.state.attached &&
+        !store.card &&
+        !store.converterOpen &&
+        !store.rewardsOpen &&
+        !store.tradeOpen
+      "
       :hidden="!settingsStore.settings.cheatSheet"
       :scale="scale"
     />
@@ -103,8 +111,17 @@ onBeforeUnmount(() => {
       @close="store.rewardsOpen = false"
     />
 
+    <TradeSearchHud
+      v-if="store.tradeOpen"
+      :style="{ zoom: scale / 100 }"
+      @close="store.tradeOpen = false"
+    />
+
     <div
-      v-if="economy.league?.needsPick && (store.card || store.converterOpen || store.rewardsOpen)"
+      v-if="
+        economy.league?.needsPick &&
+        (store.card || store.converterOpen || store.rewardsOpen || store.tradeOpen)
+      "
       data-capture
       class="qt-card fixed top-4 left-4 p-3"
     >

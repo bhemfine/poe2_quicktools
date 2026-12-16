@@ -27,7 +27,7 @@ describe('hotkey cheat sheet', () => {
     expect(text).not.toContain('Mouse mode')
     expect(text).not.toContain('poe.ninja')
     expect(text).not.toContain('Save last item text')
-    expect(w.findAll('kbd').map((k) => k.text())).toEqual(['F2', 'F4', 'F5', 'Esc', 'F6'])
+    expect(w.findAll('kbd').map((k) => k.text())).toEqual(['F2', 'F3', 'F4', 'F5', 'Esc', 'F6'])
     expect(w.find('aside').classes()).toContain('pointer-events-none')
   })
 

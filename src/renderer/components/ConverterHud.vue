@@ -4,6 +4,7 @@ import { formatAmount } from '../../shared/pricing/ninja'
 import { useEconomyStore } from '../stores/economy'
 import { useSettingsStore } from '../stores/settings'
 import CurrencyIcon from './CurrencyIcon.vue'
+import RateChart from './RateChart.vue'
 
 defineEmits<{ close: [] }>()
 const economy = useEconomyStore()
@@ -19,6 +20,13 @@ const nameOf = (id: string) => currencies.value.find((c) => c.id === id)?.name ?
 const rate = computed(() => economy.prices?.rate(from.value, to.value))
 const result = computed(() => (rate.value !== undefined ? amount.value * rate.value : undefined))
 const pairs = computed(() => settingsStore.settings.favouritePairs)
+const saved = computed(() => pairs.value.some((p) => p.from === from.value && p.to === to.value))
+const range = ref<'day' | 'week'>('day')
+const history = computed(() =>
+  range.value === 'day'
+    ? (economy.prices?.dayHistory(from.value, to.value) ?? [])
+    : (economy.prices?.weekHistory(from.value, to.value) ?? []),
+)
 
 function usePair(p: { from: string; to: string }): void {
   from.value = p.from
@@ -39,7 +47,7 @@ function savePairs(next: Array<{ from: string; to: string }>): void {
 }
 
 function addPair(): void {
-  if (pairs.value.some((p) => p.from === from.value && p.to === to.value)) return
+  if (saved.value) return
   savePairs([...pairs.value, { from: from.value, to: to.value }])
 }
 
@@ -112,9 +120,27 @@ function drop(i: number): void {
         <CurrencyIcon :id="to" :size="26" />
         <span class="text-sm text-neutral-400">{{ nameOf(to) }}</span>
       </div>
+      <div class="space-y-1">
+        <div class="flex gap-1 text-[11px]" role="tablist" aria-label="Chart range">
+          <button
+            v-for="r in ['day', 'week'] as const"
+            :key="r"
+            type="button"
+            role="tab"
+            :aria-selected="range === r"
+            class="rounded px-2 py-0.5"
+            :class="range === r ? 'bg-neutral-600 text-white' : 'text-neutral-400 hover:text-white'"
+            @click="range = r"
+          >
+            {{ r === 'day' ? 'Day' : 'Week' }}
+          </button>
+        </div>
+        <RateChart :points="history" :range="range" :unit="nameOf(to)" />
+      </div>
       <div class="flex items-center text-xs">
         <span class="text-neutral-500">Favourites (drag to reorder)</span>
-        <button type="button" class="ml-auto text-sky-400 underline" @click="addPair">
+        <span v-if="saved" class="ml-auto text-neutral-500">★ Saved</span>
+        <button v-else type="button" class="ml-auto text-sky-400 underline" @click="addPair">
           + Add this pair
         </button>
       </div>

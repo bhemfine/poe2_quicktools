@@ -17,6 +17,7 @@ const settingsStore = useSettingsStore()
 
 const ROWS: Array<[HotkeyAction, string]> = [
   ['price-check', 'Price check'],
+  ['trade-search', 'Trade search'],
   ['converter-hud', 'Converter'],
   ['rewards-hud', 'Price search'],
   ['dismiss', 'Close'],

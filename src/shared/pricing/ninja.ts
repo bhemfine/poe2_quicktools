@@ -12,6 +12,39 @@ export interface NinjaSnapshot {
   errors: Record<string, string>
   /** type → poe.ninja URL segment, from the type list used for this snapshot. */
   slugs?: Record<string, string>
+  /** QuickTools' own samples of Currency prices, one per refresh, for the converter's day chart. */
+  history?: RateSample[]
+}
+
+/** Divine value of every Currency-group item at one moment. */
+export interface RateSample {
+  t: number
+  v: Record<string, number>
+}
+
+/** One point of a converter chart: how many `to` one `from` was worth at time `t`. */
+export interface RatePoint {
+  t: number
+  rate: number
+}
+
+/** How long QuickTools keeps its own price samples (a day chart plus some slack). */
+export const RATE_HISTORY_MS = 26 * 3_600_000
+const DAY_MS = 86_400_000
+
+/**
+ * The sample list for a newly downloaded snapshot: the previous snapshot's samples (same league,
+ * younger than RATE_HISTORY_MS) plus one for the new prices. No sample when the Currency group
+ * failed this time, because its prices would only be the old ones again.
+ */
+export function withRateSample(prev: NinjaSnapshot | null, snap: NinjaSnapshot): RateSample[] {
+  const kept = (prev && prev.league === snap.league ? (prev.history ?? []) : []).filter(
+    (s) => s.t < snap.fetchedAt && snap.fetchedAt - s.t <= RATE_HISTORY_MS,
+  )
+  const lines = snap.errors['Currency'] ? [] : (snap.exchange['Currency']?.lines ?? [])
+  const v: Record<string, number> = {}
+  for (const l of lines) if (l.primaryValue > 0) v[l.id] = Number(l.primaryValue.toPrecision(5))
+  return Object.keys(v).length ? [...kept, { t: snap.fetchedAt, v }] : kept
 }
 
 export interface PricePoint {
@@ -39,6 +72,7 @@ const UNIQUE_SLUGS = new Map(ninjaTypes.uniques.map((t) => [t.type, t.slug]))
 export class PriceIndex {
   private byName = new Map<string, PricePoint>()
   private byId = new Map<string, number>()
+  private sparkById = new Map<string, Array<number | null>>()
   private uniques = new Map<string, PricePoint[]>()
   /** Exalted and Chaos per Divine (poe.ninja `core.rates`). */
   readonly rates: Record<CurrencyId, number>
@@ -54,6 +88,7 @@ export class PriceIndex {
         if (!line) continue
         const spark = line.sparkline?.data ?? []
         this.byId.set(item.id, line.primaryValue)
+        this.sparkById.set(item.id, spark)
         this.byName.set(item.name.toLowerCase(), {
           name: item.name,
           divine: line.primaryValue,
@@ -181,6 +216,50 @@ export class PriceIndex {
     const a = this.divineValueOf(from)
     const b = this.divineValueOf(to)
     return a !== undefined && b ? a / b : undefined
+  }
+
+  /**
+   * Last 24 hours of `from` → `to`, from QuickTools' own samples (taken at every poe.ninja
+   * refresh while it runs), oldest first and ending with the current price.
+   */
+  dayHistory(from: string, to: string): RatePoint[] {
+    const now = this.snapshot.fetchedAt
+    const value = (s: RateSample, id: string) => (id === 'divine' ? 1 : s.v[id])
+    const out: RatePoint[] = []
+    for (const s of this.snapshot.history ?? []) {
+      if (now - s.t > DAY_MS || s.t >= now) continue
+      const a = value(s, from)
+      const b = value(s, to)
+      if (a && b) out.push({ t: s.t, rate: a / b })
+    }
+    const cur = this.rate(from, to)
+    if (cur !== undefined) out.push({ t: now, rate: cur })
+    return out
+  }
+
+  /**
+   * Last 7 days of `from` → `to`, one point a day, rebuilt from poe.ninja's sparklines (daily %
+   * change of each item's Divine value; the last point is today's price). Days before the
+   * league's first day are missing.
+   */
+  weekHistory(from: string, to: string): RatePoint[] {
+    const valueAt = (id: string, i: number): number | undefined => {
+      if (id === 'divine') return 1
+      const spark = this.sparkById.get(id)
+      const now = this.byId.get(id)
+      const last = spark?.[6]
+      const day = spark?.[i]
+      if (!spark || spark.length !== 7 || now === undefined || last == null || day == null)
+        return undefined
+      return (now * (1 + day / 100)) / (1 + last / 100)
+    }
+    const out: RatePoint[] = []
+    for (let i = 0; i < 7; i++) {
+      const a = valueAt(from, i)
+      const b = valueAt(to, i)
+      if (a && b) out.push({ t: this.snapshot.fetchedAt - (6 - i) * DAY_MS, rate: a / b })
+    }
+    return out
   }
 
   /** Currencies offered in the converter: everything in the Currency overview. */

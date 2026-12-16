@@ -27,11 +27,16 @@ export function useTradeSearch(checkId: string) {
     tradeUrl: null,
   })
 
-  async function run(model: PriceCheckModel): Promise<void> {
+  function run(model: PriceCheckModel): Promise<void> {
+    return runQuery(buildQuery(model))
+  }
+
+  /** Same as run, for a ready-made trade search body. */
+  async function runQuery(query: unknown): Promise<void> {
     state.loading = true
     state.error = null
     try {
-      const search = await api.invoke('trade:search', buildQuery(model), checkId)
+      const search = await api.invoke('trade:search', query, checkId)
       if (!search.ok) {
         if (search.error.kind !== 'cancelled') state.error = search.error
         return
@@ -53,5 +58,5 @@ export function useTradeSearch(checkId: string) {
     }
   }
 
-  return { state, run }
+  return { state, run, runQuery }
 }

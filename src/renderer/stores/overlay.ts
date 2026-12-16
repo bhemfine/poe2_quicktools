@@ -19,6 +19,8 @@ export const useOverlayStore = defineStore('overlay', () => {
   const converterOpen = ref(false)
   /** Verisium / Expedition reward prices (shares the converter's spot, so only one is open). */
   const rewardsOpen = ref(false)
+  /** F3: trade site search by name (same spot again). */
+  const tradeOpen = ref(false)
   /** poe.ninja page of the item on the open card, for the "Open on poe.ninja" hotkey. */
   const notice = ref<NoticeEvent | null>(null)
   const state = ref<OverlayState>({
@@ -31,6 +33,7 @@ export const useOverlayStore = defineStore('overlay', () => {
   function showItem(e: ItemTextEvent): void {
     // A price check needs the trade search to itself; the reward list stops its searches on close.
     rewardsOpen.value = false
+    tradeOpen.value = false
     card.value = {
       id: nextId++,
       text: e.text,
@@ -44,16 +47,22 @@ export const useOverlayStore = defineStore('overlay', () => {
     card.value = null
     converterOpen.value = false
     rewardsOpen.value = false
+    tradeOpen.value = false
   }
 
   function toggleConverter(): void {
     converterOpen.value = !converterOpen.value
-    if (converterOpen.value) rewardsOpen.value = false
+    if (converterOpen.value) rewardsOpen.value = tradeOpen.value = false
   }
 
   function toggleRewards(): void {
     rewardsOpen.value = !rewardsOpen.value
-    if (rewardsOpen.value) converterOpen.value = false
+    if (rewardsOpen.value) converterOpen.value = tradeOpen.value = false
+  }
+
+  function toggleTrade(): void {
+    tradeOpen.value = !tradeOpen.value
+    if (tradeOpen.value) converterOpen.value = rewardsOpen.value = false
   }
 
   let noticeUntil = 0
@@ -82,7 +91,7 @@ export const useOverlayStore = defineStore('overlay', () => {
   )
 
   watch(
-    () => card.value !== null || converterOpen.value || rewardsOpen.value,
+    () => card.value !== null || converterOpen.value || rewardsOpen.value || tradeOpen.value,
     (open) => void api.invoke('overlay:set-card-open', open),
   )
 
@@ -90,6 +99,7 @@ export const useOverlayStore = defineStore('overlay', () => {
     card,
     converterOpen,
     rewardsOpen,
+    tradeOpen,
     notice,
     state,
     showItem,
@@ -97,5 +107,6 @@ export const useOverlayStore = defineStore('overlay', () => {
     showNotice,
     toggleConverter,
     toggleRewards,
+    toggleTrade,
   }
 })

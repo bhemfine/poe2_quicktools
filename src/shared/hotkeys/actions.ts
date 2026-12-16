@@ -3,6 +3,7 @@ import { normalizeCombo } from './keys'
 
 export const HOTKEY_ACTIONS = [
   'price-check',
+  'trade-search',
   'converter-hud',
   'rewards-hud',
   'toggle-cheatsheet',
@@ -15,10 +16,11 @@ export type HotkeyBindings = Record<HotkeyAction, string>
 
 export const HOTKEY_LABELS: Record<HotkeyAction, string> = {
   'price-check': 'Price check (hover an item, then press)',
+  'trade-search': 'Open / close trade search by name (skill gems, support gems, uniques)',
   'converter-hud': 'Open / close the currency converter',
   'rewards-hud': 'Open / close poe.ninja price search (any item, e.g. omens, Expedition)',
   'toggle-cheatsheet': 'Show / hide the on-screen key list',
-  dismiss: 'Close the price window, converter or reward prices',
+  dismiss: 'Close the price window, trade search, converter or price search',
   'save-item-text': 'Save last item text as test fixture (dev tools)',
 }
 

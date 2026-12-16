@@ -4,7 +4,7 @@ import { PatchHealth, type CheckReport } from '../../shared/health'
 import type { DataStatus } from '../../shared/ipc'
 import { networkHint } from '../../shared/network-hint'
 import { resolveLeague, type LeagueInfo } from '../../shared/league'
-import type { NinjaSnapshot } from '../../shared/pricing/ninja'
+import { withRateSample, type NinjaSnapshot } from '../../shared/pricing/ninja'
 import type { NinjaTypes } from '../../shared/remote-config'
 import {
   BusyError,
@@ -282,6 +282,7 @@ export class DataService extends EventEmitter<DataEvents> {
         const anyData = Object.keys(snap.exchange).length + Object.keys(snap.uniques).length > 0
         const fresh = anyData && snap.fetchedAt !== this.ninja?.fetchedAt
         if (fresh) {
+          snap.history = withRateSample(this.ninja, snap)
           this.setNinja(snap)
           this.cache.set('ninja-snapshot', snap)
         }
