@@ -12,11 +12,11 @@ export interface NinjaSnapshot {
   errors: Record<string, string>
   /** type → poe.ninja URL segment, from the type list used for this snapshot. */
   slugs?: Record<string, string>
-  /** QuickTools' own samples of Currency prices, one per refresh, for the converter's day chart. */
+  /** QuickTools' own samples of exchange prices, one per refresh, for the converter's day chart. */
   history?: RateSample[]
 }
 
-/** Divine value of every Currency-group item at one moment. */
+/** Divine value of every exchange item at one moment. */
 export interface RateSample {
   t: number
   v: Record<string, number>
@@ -34,16 +34,19 @@ const DAY_MS = 86_400_000
 
 /**
  * The sample list for a newly downloaded snapshot: the previous snapshot's samples (same league,
- * younger than RATE_HISTORY_MS) plus one for the new prices. No sample when the Currency group
- * failed this time, because its prices would only be the old ones again.
+ * younger than RATE_HISTORY_MS) plus one for the new prices. A group that failed this time is left
+ * out, because its prices would only be the old ones again.
  */
 export function withRateSample(prev: NinjaSnapshot | null, snap: NinjaSnapshot): RateSample[] {
   const kept = (prev && prev.league === snap.league ? (prev.history ?? []) : []).filter(
     (s) => s.t < snap.fetchedAt && snap.fetchedAt - s.t <= RATE_HISTORY_MS,
   )
-  const lines = snap.errors['Currency'] ? [] : (snap.exchange['Currency']?.lines ?? [])
   const v: Record<string, number> = {}
-  for (const l of lines) if (l.primaryValue > 0) v[l.id] = Number(l.primaryValue.toPrecision(5))
+  for (const [type, data] of Object.entries(snap.exchange)) {
+    if (snap.errors[type]) continue
+    for (const l of data.lines)
+      if (l.primaryValue > 0) v[l.id] = Number(l.primaryValue.toPrecision(5))
+  }
   return Object.keys(v).length ? [...kept, { t: snap.fetchedAt, v }] : kept
 }
 
@@ -72,6 +75,7 @@ const UNIQUE_SLUGS = new Map(ninjaTypes.uniques.map((t) => [t.type, t.slug]))
 export class PriceIndex {
   private byName = new Map<string, PricePoint>()
   private byId = new Map<string, number>()
+  private nameById = new Map<string, string>()
   private sparkById = new Map<string, Array<number | null>>()
   private uniques = new Map<string, PricePoint[]>()
   /** Exalted and Chaos per Divine (poe.ninja `core.rates`). */
@@ -88,6 +92,7 @@ export class PriceIndex {
         if (!line) continue
         const spark = line.sparkline?.data ?? []
         this.byId.set(item.id, line.primaryValue)
+        this.nameById.set(item.id, item.name)
         this.sparkById.set(item.id, spark)
         this.byName.set(item.name.toLowerCase(), {
           name: item.name,
@@ -262,12 +267,21 @@ export class PriceIndex {
     return out
   }
 
-  /** Currencies offered in the converter: everything in the Currency overview. */
-  currencies(): Array<{ id: string; name: string }> {
-    const items = this.snapshot.exchange['Currency']?.items ?? []
-    const out = items.map((i) => ({ id: i.id, name: i.name }))
-    if (!out.some((c) => c.id === 'divine')) out.unshift({ id: 'divine', name: 'Divine Orb' })
-    return out
+  /** An exchange item's full name by its poe.ninja id. */
+  nameOf(id: string): string | undefined {
+    return this.nameById.get(id) ?? (id === 'divine' ? 'Divine Orb' : undefined)
+  }
+
+  /** Everything the converter offers: each poe.ninja exchange group with its priced items. */
+  currencyGroups(): Array<{ type: string; items: Array<{ id: string; name: string }> }> {
+    const groups = Object.entries(this.snapshot.exchange).map(([type, data]) => ({
+      type,
+      items: data.items.filter((i) => this.byId.has(i.id)).map((i) => ({ id: i.id, name: i.name })),
+    }))
+    const main = groups.find((g) => g.type === 'Currency')
+    if (main && !main.items.some((c) => c.id === 'divine'))
+      main.items.unshift({ id: 'divine', name: 'Divine Orb' })
+    return groups.filter((g) => g.items.length)
   }
 }
 

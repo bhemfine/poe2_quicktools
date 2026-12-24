@@ -47,6 +47,24 @@ export interface RemoteConfig {
   fetchedAt?: number
 }
 
+/**
+ * The online list plus any built-in group it lacks, so an app that knows a new poe.ninja group
+ * loads it even while the online (or remembered) list is older. Online entries win.
+ */
+export function withBuiltInTypes(
+  online: NinjaTypes,
+  builtIn: NinjaTypes = BUNDLED_CONFIG.ninjaTypes,
+): NinjaTypes {
+  const merge = (a: NinjaTypes['exchange'], b: NinjaTypes['exchange']) => [
+    ...a,
+    ...b.filter((t) => !a.some((x) => x.type === t.type)),
+  ]
+  return {
+    exchange: merge(online.exchange, builtIn.exchange),
+    uniques: merge(online.uniques, builtIn.uniques),
+  }
+}
+
 export const REMOTE_FILES = {
   ninjaTypes: { file: 'ninja-types.json', schema: ninjaTypesSchema },
   gameBinds: { file: 'poe2-default-binds.json', schema: gameBindsSchema },

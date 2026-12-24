@@ -6,11 +6,14 @@ import { displayCombo, normalizeCombo } from '../../shared/hotkeys/keys'
 import type { HotkeyStatus, UpdateStatus } from '../../shared/ipc'
 import { GGG_NOTICE } from '../../shared/notices'
 import { CURRENCY_LABEL } from '../../shared/pricing/ninja'
+import { ninjaGroupLabel } from '../../shared/pricing/rewards'
 import { BUNDLED_CONFIG, type RemoteConfig } from '../../shared/remote-config'
 import {
   CHEAT_SHEET_POSITIONS,
+  PRICE_REFRESH_MINUTES,
   type CheatSheetPosition,
   type CurrencyId,
+  type Settings,
 } from '../../shared/settings'
 import { api } from '../bridge'
 import AboutPanel from '../components/AboutPanel.vue'
@@ -132,7 +135,29 @@ function removeJackpot(id: string): void {
 }
 const statText = (id: string) => economy.matcher?.byId(id)?.text ?? id
 
-const ninjaErrors = computed(() => Object.entries(economy.status.ninjaErrors))
+// poe.ninja prices
+const pulling = computed(() => economy.status.ninja === 'loading')
+/** Groups with prices, and how many items each has. */
+const priceGroups = computed(() => {
+  const snap = economy.prices?.snapshot
+  if (!snap) return []
+  return [...Object.entries(snap.exchange), ...Object.entries(snap.uniques)].map(
+    ([type, data]) => ({ type, label: ninjaGroupLabel(type), count: data.lines.length }),
+  )
+})
+const priceCount = computed(() => priceGroups.value.reduce((n, g) => n + g.count, 0))
+const isEmpty = (message: string) => message.includes('no lines')
+/** An empty group is normal (poe.ninja has no prices for it yet); other errors are problems. */
+const emptyGroups = computed(() =>
+  Object.entries(economy.status.ninjaErrors)
+    .filter(([, msg]) => isEmpty(msg))
+    .map(([type]) => ninjaGroupLabel(type)),
+)
+const ninjaErrors = computed(() =>
+  Object.entries(economy.status.ninjaErrors).filter(([, msg]) => !isEmpty(msg)),
+)
+const refreshLabel = (min: number) =>
+  min ? `Every ${min} minutes` : 'Only when I press the button'
 </script>
 
 <template>
@@ -155,15 +180,13 @@ const ninjaErrors = computed(() => Object.entries(economy.status.ninjaErrors))
         Trade data: {{ economy.status.trade
         }}<span v-if="economy.status.tradeFetchedAt">
           (downloaded {{ timeOf(economy.status.tradeFetchedAt) }})</span
-        ><span v-if="economy.status.tradeError"> – {{ economy.status.tradeError }}</span> ·
-        poe.ninja: {{ economy.status.ninja
-        }}<span v-if="economy.ninjaUpdated"> (updated {{ economy.ninjaUpdated }})</span>
+        ><span v-if="economy.status.tradeError"> – {{ economy.status.tradeError }}</span>
         <button
           type="button"
           class="ml-2 text-sky-400 underline"
           @click="api.invoke('data:refresh')"
         >
-          Refresh now
+          Reload game data
         </button>
       </div>
       <div class="text-xs text-neutral-500">
@@ -180,8 +203,63 @@ const ninjaErrors = computed(() => Object.entries(economy.status.ninjaErrors))
       >
         ⚠ {{ economy.status.health }}
       </p>
+    </section>
+
+    <section class="space-y-2" data-test="ninja-prices">
+      <h2 class="text-lg font-medium">poe.ninja prices</h2>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          class="rounded bg-sky-700 px-2 py-0.5 text-white disabled:opacity-60"
+          :disabled="pulling || !economy.league?.league"
+          @click="api.invoke('data:refresh-prices')"
+        >
+          {{ pulling ? 'Pulling prices… (about 30 s)' : 'Pull prices now' }}
+        </button>
+        <span class="text-neutral-400">
+          <template v-if="economy.ninjaUpdated"
+            >{{ priceCount }} prices, updated {{ economy.ninjaUpdated }}</template
+          ><template v-else>No prices yet</template>
+        </span>
+      </div>
+      <label class="flex items-center gap-2">
+        Update by itself
+        <select
+          class="rounded bg-neutral-800 px-1"
+          aria-label="Automatic price updates"
+          :value="s.priceRefreshMinutes"
+          @change="
+            settingsStore.update({
+              priceRefreshMinutes: Number(
+                ($event.target as HTMLSelectElement).value,
+              ) as Settings['priceRefreshMinutes'],
+            })
+          "
+        >
+          <option v-for="m in PRICE_REFRESH_MINUTES" :key="m" :value="m">
+            {{ refreshLabel(m) }}
+          </option>
+        </select>
+      </label>
+      <p class="text-xs text-neutral-400">
+        Prices are also pulled each time QuickTools starts. New currency groups that the game adds
+        are picked up by themselves. This never uses your trade site searches.
+      </p>
+      <details v-if="priceGroups.length" class="text-xs text-neutral-400">
+        <summary class="cursor-pointer text-neutral-300">
+          What is included ({{ priceGroups.length }} groups)
+        </summary>
+        <ul class="mt-1 grid grid-cols-3 gap-x-4">
+          <li v-for="g in priceGroups" :key="g.type">{{ g.label }}: {{ g.count }}</li>
+        </ul>
+        <p v-if="emptyGroups.length" class="mt-1">
+          poe.ninja has no prices right now for: {{ emptyGroups.join(', ') }}.
+        </p>
+      </details>
       <ul v-if="ninjaErrors.length" class="text-xs text-amber-300">
-        <li v-for="[type, msg] in ninjaErrors" :key="type">{{ type }}: {{ msg }}</li>
+        <li v-for="[type, msg] in ninjaErrors" :key="type">
+          {{ ninjaGroupLabel(type) }}: {{ msg }}
+        </li>
       </ul>
     </section>
 

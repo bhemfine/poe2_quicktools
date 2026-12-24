@@ -8,6 +8,7 @@ export const NINJA_REWARD_TYPES = [
   { type: 'Ritual', label: 'Ritual omens' },
   { type: 'Expedition', label: 'Expedition' },
   { type: 'Verisium', label: 'Verisium' },
+  { type: 'Forgemarks', label: 'Forgemarks & Bloodmarks' },
 ] as const
 
 const TYPE_LABELS: Record<string, string> = {
@@ -27,7 +28,16 @@ const TYPE_LABELS: Record<string, string> = {
   Essences: 'Essence',
   Runes: 'Rune',
   Fragments: 'Fragment',
+  Forgemarks: 'Forgemark',
   Idols: 'Idol',
+}
+
+/** A group's name as a heading ("SoulCores" → "Soul Cores"). */
+export function ninjaGroupLabel(type: string): string {
+  return (
+    NINJA_REWARD_TYPES.find((g) => g.type === type)?.label ??
+    type.replace(/([a-z])([A-Z])/g, '$1 $2')
+  )
 }
 
 /** A short, readable name for a poe.ninja group ("SoulCores" → "Soul core"). */

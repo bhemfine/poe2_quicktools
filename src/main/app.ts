@@ -123,6 +123,7 @@ export class QuickToolsApp {
       }
       if (next.devTools !== prev.devTools) this.hotkeys.setConditions({ devTools: next.devTools })
       if (next.league !== prev.league) this.data.onSavedLeagueChanged()
+      if (next.priceRefreshMinutes !== prev.priceRefreshMinutes) this.data.schedulePrices()
       if (next.checkForUpdates !== prev.checkForUpdates)
         this.updater.setEnabled(next.checkForUpdates)
       this.broadcast('settings-changed', next)
@@ -170,6 +171,7 @@ export class QuickToolsApp {
       this.logger,
       () => this.settings.get().league,
       () => this.remoteConfig.get().ninjaTypes,
+      () => this.settings.get().priceRefreshMinutes,
     )
   }
 
@@ -385,6 +387,7 @@ export class QuickToolsApp {
       'data:get-ninja': () => this.data.getNinja(),
       'data:get-status': () => this.data.getStatus(),
       'data:refresh': () => this.data.refresh(),
+      'data:refresh-prices': () => this.data.refreshPrices(),
       'league:get': () => this.data.getLeague(),
       'trade:search': (query, checkId) => this.data.search(query, checkId),
       'trade:fetch': (ids, queryId, checkId) => this.data.fetch(ids, queryId, checkId),

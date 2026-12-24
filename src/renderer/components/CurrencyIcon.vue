@@ -8,7 +8,13 @@ import { useEconomyStore } from '../stores/economy'
 const props = withDefaults(defineProps<{ id: string; size?: number }>(), { size: 18 })
 const economy = useEconomyStore()
 const info = computed(() => economy.currencyInfo.get(props.id))
-const label = computed(() => CURRENCY_LABEL[props.id as CurrencyId] ?? info.value?.name ?? props.id)
+const label = computed(
+  () =>
+    CURRENCY_LABEL[props.id as CurrencyId] ??
+    info.value?.name ??
+    economy.prices?.nameOf(props.id) ??
+    props.id,
+)
 const failed = ref(false)
 watch(
   () => props.id,

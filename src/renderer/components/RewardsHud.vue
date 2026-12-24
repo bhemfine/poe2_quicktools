@@ -31,7 +31,7 @@ const results = computed(() =>
   query.value.length >= 2 ? (economy.prices?.search(query.value) ?? []) : [],
 )
 
-/** With an empty box: the most valuable Ritual omens, Expedition and Verisium items. */
+/** With an empty box: the most valuable items of the groups in NINJA_REWARD_TYPES. */
 const groups = computed(() =>
   NINJA_REWARD_TYPES.map((g) => ({
     ...g,

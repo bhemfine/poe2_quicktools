@@ -13,6 +13,7 @@ import {
   gameBindsSchema,
   ninjaTypesSchema,
   REMOTE_CONFIG_BASE,
+  withBuiltInTypes,
 } from '../../src/shared/remote-config'
 import type { TradeStats } from '../../src/shared/schemas'
 import { compareVersions } from '../../src/shared/version'
@@ -104,6 +105,23 @@ describe('online game lists', () => {
         .success,
     ).toBe(false)
     expect(gameBindsSchema.safeParse({ binds: [{ combo: '', action: 'x' }] }).success).toBe(false)
+  })
+
+  it('an older online list never hides a group the app already knows', async () => {
+    const svc = new RemoteConfigService(
+      fakeHttp((url) => (url.endsWith('/ninja-types.json') ? ok(onlineNinja) : notFound)),
+      tempCache(),
+      logger,
+    )
+    await svc.refresh()
+    const types = svc.get().ninjaTypes.exchange.map((t) => t.type)
+    expect(types).toContain('Forgemarks')
+    expect(types.filter((t) => t === 'Currency')).toHaveLength(1)
+    // An online correction still wins.
+    const fixed = { ...onlineNinja, exchange: [{ type: 'Runes', slug: 'better-slug' }] }
+    expect(withBuiltInTypes(fixed).exchange.filter((t) => t.type === 'Runes')).toEqual(
+      fixed.exchange,
+    )
   })
 
   it('uses valid online files, remembers them, and keeps the old copy of a bad file', async () => {
@@ -276,6 +294,50 @@ describe('patch detection (trade data re-check)', () => {
       const calls = http.calls.length
       await vi.advanceTimersByTimeAsync(LEAGUE_WAIT_RECHECK_MS * 2)
       expect(http.calls.filter((u, i) => i >= calls && u.endsWith('/data/leagues'))).toHaveLength(0)
+      svc.stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('pulls poe.ninja prices on request and at the interval chosen in Settings', async () => {
+    vi.useFakeTimers({
+      toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'],
+    })
+    try {
+      const cache = tempCache()
+      for (const n of tradeNames) cache.set(`trade-${n}`, fixture(n), Date.now())
+      const league = (fixture('leagues') as { result: Array<{ id: string }> }).result[0].id
+      const http = fakeHttp((url) =>
+        url.includes('type=Currency') ? ok(apiFixture('ninja-exchange-currency.json')) : notFound,
+      )
+      let minutes = 0
+      const svc = new DataService(
+        http,
+        cache,
+        { load: () => ({}), save: () => {} },
+        logger,
+        () => league,
+        () => ({ exchange: [{ type: 'Currency', slug: 'currency' }], uniques: [] }),
+        () => minutes,
+      )
+      const pulls = () => http.calls.filter((c) => c.includes('type=Currency')).length
+      await svc.start()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(pulls()).toBe(1) // start-up
+
+      await vi.advanceTimersByTimeAsync(3 * 3_600_000)
+      expect(pulls()).toBe(1) // "Only when I press the button"
+      const pull = svc.refreshPrices()
+      await vi.advanceTimersByTimeAsync(60_000)
+      await pull
+      expect(pulls()).toBe(2)
+      expect(svc.getNinja()?.exchange['Currency'].lines.length).toBeGreaterThan(0)
+
+      minutes = 30
+      svc.schedulePrices()
+      await vi.advanceTimersByTimeAsync(61 * 60_000)
+      expect(pulls()).toBe(4)
       svc.stop()
     } finally {
       vi.useRealTimers()

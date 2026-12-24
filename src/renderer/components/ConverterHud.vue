@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { formatAmount } from '../../shared/pricing/ninja'
+import { ninjaGroupLabel } from '../../shared/pricing/rewards'
 import { useEconomyStore } from '../stores/economy'
 import { useSettingsStore } from '../stores/settings'
 import CurrencyIcon from './CurrencyIcon.vue'
@@ -15,8 +16,8 @@ const from = ref('divine')
 const to = ref('exalted')
 const dragFrom = ref<number | null>(null)
 
-const currencies = computed(() => economy.prices?.currencies() ?? [])
-const nameOf = (id: string) => currencies.value.find((c) => c.id === id)?.name ?? id
+const groups = computed(() => economy.prices?.currencyGroups() ?? [])
+const nameOf = (id: string) => economy.prices?.nameOf(id) ?? id
 const rate = computed(() => economy.prices?.rate(from.value, to.value))
 const result = computed(() => (rate.value !== undefined ? amount.value * rate.value : undefined))
 const pairs = computed(() => settingsStore.settings.favouritePairs)
@@ -103,13 +104,17 @@ function drop(i: number): void {
           class="min-w-0 flex-1 rounded bg-neutral-800"
           aria-label="From currency"
         >
-          <option v-for="c in currencies" :key="c.id" :value="c.id">{{ c.name }}</option>
+          <optgroup v-for="g in groups" :key="g.type" :label="ninjaGroupLabel(g.type)">
+            <option v-for="c in g.items" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </optgroup>
         </select>
         <button type="button" class="rounded bg-neutral-700 px-1" title="Swap" @click="swap">
           ⇄
         </button>
         <select v-model="to" class="min-w-0 flex-1 rounded bg-neutral-800" aria-label="To currency">
-          <option v-for="c in currencies" :key="c.id" :value="c.id">{{ c.name }}</option>
+          <optgroup v-for="g in groups" :key="g.type" :label="ninjaGroupLabel(g.type)">
+            <option v-for="c in g.items" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </optgroup>
         </select>
       </div>
       <div class="flex items-center gap-1.5 text-lg text-amber-200 tabular-nums">

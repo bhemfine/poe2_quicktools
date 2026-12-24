@@ -3,6 +3,7 @@ import {
   BUNDLED_CONFIG,
   REMOTE_CONFIG_BASE,
   REMOTE_FILES,
+  withBuiltInTypes,
   type RemoteConfig,
 } from '../../shared/remote-config'
 import type { Logger } from '../logging/logger'
@@ -90,7 +91,7 @@ export class RemoteConfigService extends EventEmitter<{ change: [RemoteConfig] }
 function parse(key: Key, body: unknown): Partial<Values> | null {
   if (key === 'ninjaTypes') {
     const r = REMOTE_FILES.ninjaTypes.schema.safeParse(body)
-    return r.success ? { ninjaTypes: r.data } : null
+    return r.success ? { ninjaTypes: withBuiltInTypes(r.data) } : null
   }
   const r = REMOTE_FILES.gameBinds.schema.safeParse(body)
   return r.success ? { gameBinds: r.data.binds } : null

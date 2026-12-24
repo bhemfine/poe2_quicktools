@@ -8,6 +8,9 @@ export const SETTINGS_VERSION = 2
 export const CURRENCIES = ['exalted', 'chaos', 'divine', 'vaal'] as const
 export type CurrencyId = (typeof CURRENCIES)[number]
 
+/** Minutes between automatic poe.ninja updates; 0 = only at start-up and on "Pull prices now". */
+export const PRICE_REFRESH_MINUTES = [15, 30, 60, 0] as const
+
 /** Where the cheat sheet sits on screen; "left"/"right" are vertically centred. */
 export const CHEAT_SHEET_POSITIONS = [
   'left',
@@ -49,6 +52,7 @@ export const settingsSchema = z.object({
   advancedDescriptionsKey: z.string().catch('Alt'),
   restoreClipboard: z.boolean().catch(true),
   league: z.string().nullable().catch(null),
+  priceRefreshMinutes: z.literal(PRICE_REFRESH_MINUTES).catch(15),
   uiScale: z.number().min(75).max(150).catch(100),
   /** In-game hotkey cheat sheet (toggled with its own hotkey). */
   cheatSheet: z.boolean().catch(true),

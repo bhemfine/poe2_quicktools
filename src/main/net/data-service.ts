@@ -22,7 +22,6 @@ import { HttpError, type HttpClient } from './http'
 import { NinjaApi } from './ninja/ninja-api'
 import { InvalidLeagueError, TradeApi } from './trade/trade-api'
 
-const NINJA_REFRESH_MS = 15 * 60 * 1000
 const TRADE_RETRY_MS = 2 * 60 * 1000
 // Patch detection: GGG's trade data is re-checked in the background so new or reworded mods are
 // picked up within minutes of a patch instead of after the 24 h cache expires.
@@ -69,6 +68,7 @@ export class DataService extends EventEmitter<DataEvents> {
     private logger: Logger,
     private getSavedLeague: () => string | null,
     getNinjaTypes: () => NinjaTypes,
+    private getPriceRefreshMinutes: () => number = () => 15,
   ) {
     super()
     this.tradeApi = new TradeApi(http, cache, limiterStorage, (s) => this.emit('ratelimit', s))
@@ -124,6 +124,22 @@ export class DataService extends EventEmitter<DataEvents> {
 
   async refresh(): Promise<void> {
     await this.loadTrade(true)
+  }
+
+  /** "Pull prices now": downloads every poe.ninja group, also those that were empty before. */
+  async refreshPrices(): Promise<void> {
+    this.ninjaApi.retryEmptyGroups()
+    this.schedulePrices()
+    await this.loadNinja()
+  }
+
+  /** (Re)starts the automatic poe.ninja updates at the interval chosen in Settings (0 = off). */
+  schedulePrices(): void {
+    clearInterval(this.ninjaTimer)
+    this.ninjaTimer = undefined
+    const minutes = this.getPriceRefreshMinutes()
+    if (minutes > 0 && this.leagueInfo?.league)
+      this.ninjaTimer = setInterval(() => void this.loadNinja(), minutes * 60_000)
   }
 
   /** The online poe.ninja type list changed: reload prices with it. */
@@ -262,8 +278,7 @@ export class DataService extends EventEmitter<DataEvents> {
       this.logger.info('data', `league: ${info.league}`)
       if (prev) this.emit('updated', `League changed: prices are now for ${info.league}.`)
       void this.loadNinja()
-      clearInterval(this.ninjaTimer)
-      this.ninjaTimer = setInterval(() => void this.loadNinja(), NINJA_REFRESH_MS)
+      this.schedulePrices()
     }
   }
 
@@ -274,7 +289,11 @@ export class DataService extends EventEmitter<DataEvents> {
     this.setStatus({ ninja: 'loading' })
     this.ninjaLoading = (async () => {
       try {
-        const snap = await this.ninjaApi.loadAll(league, this.ninja)
+        const snap = await this.ninjaApi.loadAll(
+          league,
+          this.ninja,
+          this.trade?.static.result.map((g) => g.id),
+        )
         const failed = Object.keys(snap.errors)
         if (failed.length) this.logger.warn('ninja', `failed types: ${JSON.stringify(snap.errors)}`)
         // Only new downloads count: when every type failed, the snapshot is just the old prices

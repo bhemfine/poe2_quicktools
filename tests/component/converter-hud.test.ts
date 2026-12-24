@@ -79,6 +79,32 @@ describe('currency converter', () => {
     expect(w.text()).not.toContain('+ Add this pair')
   })
 
+  it('offers every poe.ninja group, not only Currency', async () => {
+    const economy = useEconomyStore()
+    const snapshot = economy.prices!.snapshot
+    economy.prices = new PriceIndex({
+      ...snapshot,
+      exchange: {
+        ...snapshot.exchange,
+        Forgemarks: {
+          core: { rates: {}, primary: 'divine' },
+          lines: [{ id: 'crimson-iron', primaryValue: 0.5 }],
+          items: [{ id: 'crimson-iron', name: 'Crimson Iron', detailsId: 'crimson-iron' }],
+        } as unknown as NinjaExchange,
+      },
+    })
+    const w = mount(ConverterHud)
+    const from = w.find('select[aria-label="From currency"]')
+    expect(from.findAll('optgroup').map((g) => g.attributes('label'))).toEqual([
+      'Currency',
+      'Forgemarks & Bloodmarks',
+    ])
+    await from.setValue('crimson-iron')
+    expect(w.find('b').text()).toBe('40.0') // 0.5 Divine at 80 Exalted each
+    await w.find('select[aria-label="To currency"]').setValue('crimson-iron')
+    expect(w.text()).toContain('Crimson Iron')
+  })
+
   it('removes a pair', async () => {
     const w = mount(ConverterHud)
     await w.findAll('button[aria-label="Remove pair"]')[1].trigger('click')

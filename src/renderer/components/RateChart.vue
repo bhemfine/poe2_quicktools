@@ -75,8 +75,8 @@ const hovered = computed(() => (hover.value === null ? null : props.points[hover
   <div class="relative" data-test="rate-chart">
     <p v-if="!scale" class="py-3 text-center text-[11px] text-neutral-500">
       <template v-if="range === 'day'">
-        No day chart yet. QuickTools saves the price at every poe.ninja update (about every 15
-        minutes) while it runs, so the line fills in over the day.
+        No day chart yet. QuickTools saves the price at every poe.ninja update while it runs, so the
+        line fills in over the day.
       </template>
       <template v-else>
         No week chart yet: poe.ninja has under 2 days of prices for this pair (the league is new).

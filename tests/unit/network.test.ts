@@ -177,7 +177,32 @@ describe('poe.ninja loader', () => {
     expect(snap.errors['Runes']).toMatch(/no lines/)
     expect(snap.errors['UniqueArmours']).toMatch(/no lines/)
     // One request per type, all with the league name.
-    expect(http.calls.filter((c) => c.includes('league=Runes%20of%20Aldur'))).toHaveLength(23)
+    expect(http.calls.filter((c) => c.includes('league=Runes%20of%20Aldur'))).toHaveLength(24)
+  })
+
+  it('picks up a new trade group by itself and stops asking for groups without prices', async () => {
+    const currency = apiFixture('ninja-exchange-currency.json')
+    const empty = { core: { items: [], rates: {}, primary: 'divine' }, lines: [], items: [] }
+    const http = fakeHttp((url) => {
+      if (url.includes('index-state')) return ok(apiFixture('ninja-index-state.json'))
+      if (/type=(Currency|NewLeagueThings)$/.test(url)) return ok(currency)
+      return ok(url.includes('exchange') ? empty : { lines: [] })
+    })
+    const api = new NinjaApi(http, async () => {})
+    const groups = ['Currency', 'NewLeagueThings', 'Waystones', 'bad&type=1']
+    const asked = (type: string) => http.calls.filter((c) => c.endsWith(`type=${type}`)).length
+
+    const first = await api.loadAll('L', null, groups)
+    expect(Object.keys(first.exchange)).toEqual(['Currency', 'NewLeagueThings'])
+    expect(first.slugs?.['NewLeagueThings']).toBe('new-league-things')
+    expect(first.errors).not.toHaveProperty('Waystones') // nothing is wrong
+    expect(http.calls.some((c) => c.includes('bad&'))).toBe(false)
+
+    await api.loadAll('L', first, groups)
+    expect([asked('Currency'), asked('NewLeagueThings'), asked('Waystones')]).toEqual([2, 2, 1])
+    api.retryEmptyGroups() // "Pull prices now"
+    await api.loadAll('L', first, groups)
+    expect(asked('Waystones')).toBe(2)
   })
 
   it('keeps the previous data for a type that fails', async () => {

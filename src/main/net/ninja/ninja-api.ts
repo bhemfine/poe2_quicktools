@@ -19,6 +19,8 @@ export class EmptyResultError extends Error {}
 /** poe.ninja (unofficial): one request per type, staggered, validated, "200 + 0 lines" = error. */
 export class NinjaApi {
   private index: NinjaIndexState | null = null
+  /** "league|type" of extra groups poe.ninja had nothing for: not asked for again on every refresh. */
+  private emptyExtras = new Set<string>()
 
   constructor(
     private http: HttpClient,
@@ -35,8 +37,21 @@ export class NinjaApi {
     return this.index
   }
 
-  /** Fetches every configured type for `league`. Failed types are reported, not thrown. */
-  async loadAll(league: string, previous?: NinjaSnapshot | null): Promise<NinjaSnapshot> {
+  /** Ask again for the extra groups that were empty before (the player pressed "Pull prices now"). */
+  retryEmptyGroups(): void {
+    this.emptyExtras.clear()
+  }
+
+  /**
+   * Fetches every configured type for `league`. Failed types are reported, not thrown.
+   * `tradeGroups` are the trade site's currency group ids. poe.ninja uses the same names, so a
+   * group that a patch adds is picked up without an app update.
+   */
+  async loadAll(
+    league: string,
+    previous?: NinjaSnapshot | null,
+    tradeGroups: string[] = [],
+  ): Promise<NinjaSnapshot> {
     if (!this.index) {
       try {
         await this.loadIndex()
@@ -45,6 +60,15 @@ export class NinjaApi {
       }
     }
     const ninjaTypes = this.getTypes()
+    const extras = tradeGroups
+      .filter(
+        (type) =>
+          /^[A-Za-z0-9]+$/.test(type) &&
+          !ninjaTypes.exchange.some((t) => t.type === type) &&
+          !this.emptyExtras.has(`${league}|${type}`),
+      )
+      .map((type) => ({ type, slug: slugOf(type) }))
+    const isExtra = (type: string) => extras.some((t) => t.type === type)
     const snap: NinjaSnapshot = {
       league,
       leagueSlug: ninjaLeagueSlug(this.index, league),
@@ -53,14 +77,14 @@ export class NinjaApi {
       uniques: {},
       errors: {},
       slugs: Object.fromEntries(
-        [...ninjaTypes.exchange, ...ninjaTypes.uniques].map((t) => [t.type, t.slug]),
+        [...ninjaTypes.exchange, ...extras, ...ninjaTypes.uniques].map((t) => [t.type, t.slug]),
       ),
     }
     const q = (type: string) => `league=${encodeURIComponent(league)}&type=${type}`
 
     let fresh = 0
     let first = true
-    for (const { type } of ninjaTypes.exchange) {
+    for (const { type } of [...ninjaTypes.exchange, ...extras]) {
       if (!first) await this.sleep(STAGGER_MS)
       first = false
       try {
@@ -68,10 +92,20 @@ export class NinjaApi {
           'GET',
           `${BASE}/economy/exchange/current/overview?${q(type)}`,
         )
+        if (res.status === 404 && isExtra(type) && !previous?.exchange[type]) {
+          this.emptyExtras.add(`${league}|${type}`)
+          continue
+        }
         if (res.status !== 200) throw new HttpError(res.status, type, `HTTP ${res.status}`)
         const data = parseOrThrow(ninjaExchangeSchema, res.body, `poe.ninja ${type}`)
-        if (!data.lines.length)
+        if (!data.lines.length) {
+          if (isExtra(type) && !previous?.exchange[type]) {
+            // Not every trade group has poe.ninja prices (e.g. Waystones): nothing is wrong.
+            this.emptyExtras.add(`${league}|${type}`)
+            continue
+          }
           throw new EmptyResultError(`poe.ninja ${type}: no lines (invalid type or league)`)
+        }
         snap.exchange[type] = data
         fresh++
       } catch (e) {
@@ -103,6 +137,11 @@ export class NinjaApi {
     if (!fresh && previous?.league === league) snap.fetchedAt = previous.fetchedAt
     return snap
   }
+}
+
+/** "SoulCores" → "soul-cores", the pattern of poe.ninja's own URLs. */
+function slugOf(type: string): string {
+  return type.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
 function errorMessage(e: unknown): string {

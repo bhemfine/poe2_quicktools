@@ -87,6 +87,7 @@ export interface InvokeMap {
   'data:get-ninja': { args: []; result: NinjaSnapshot | null }
   'data:get-status': { args: []; result: DataStatus }
   'data:refresh': { args: []; result: void }
+  'data:refresh-prices': { args: []; result: void }
   'league:get': { args: []; result: LeagueInfo | null }
   'trade:search': {
     args: [query: unknown, checkId: string]
@@ -146,6 +147,7 @@ export const INVOKE_CHANNELS = [
   'data:get-ninja',
   'data:get-status',
   'data:refresh',
+  'data:refresh-prices',
   'league:get',
   'trade:search',
   'trade:fetch',

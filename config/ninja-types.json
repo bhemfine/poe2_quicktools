@@ -1,7 +1,8 @@
 {
-  "_comment": "poe.ninja PoE 2 types (case-sensitive, verified 9 Nov 2026). `slug` is the URL path segment on poe.ninja; only unique-armours was verified, the rest follow the same pattern.",
+  "_comment": "poe.ninja PoE 2 types (case-sensitive, verified 24 Dec 2026). `slug` is the URL path segment on poe.ninja; only unique-armours was verified, the rest follow the same pattern.",
   "exchange": [
     { "type": "Currency", "slug": "currency" },
+    { "type": "Forgemarks", "slug": "forgemarks" },
     { "type": "Fragments", "slug": "fragments" },
     { "type": "Essences", "slug": "essences" },
     { "type": "Runes", "slug": "runes" },

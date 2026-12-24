@@ -56,6 +56,13 @@ describe('converter price history', () => {
     expect(withRateSample(null, s)).toEqual([])
   })
 
+  it('samples every group, leaving out one that failed this time', () => {
+    const s = snap(5 * HOUR, [['exalted', 0.01]], { errors: { Ritual: 'HTTP 500' } })
+    s.exchange['Forgemarks'] = currency([['crimson-iron', 0.5]])
+    s.exchange['Ritual'] = currency([['omen-of-light', 50]])
+    expect(withRateSample(null, s)[0].v).toEqual({ exalted: 0.01, 'crimson-iron': 0.5 })
+  })
+
   it('day chart: rates between any two currencies over the last 24 hours, ending now', () => {
     const now = 100 * HOUR
     const s = snap(now, [
